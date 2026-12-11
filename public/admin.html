@@ -11,7 +11,9 @@
     <style> body { font-family: 'Montserrat', sans-serif; } </style>
 <style>
 :root{--ink:#0866ef;--paper:#faf9f6}body{color:var(--ink)!important;background:var(--paper)!important;padding:24px!important;max-width:1440px;margin:auto}body>div,body>section{max-width:none!important;box-shadow:none!important;border-color:var(--ink)!important}form,nav,nav a,input,textarea,select,#projectRows>div{border-color:var(--ink)!important}input,textarea,select{font-size:16px!important;min-height:44px;color:#17304d}button{min-height:44px;padding:12px 16px!important}button[type=submit],#projectRows>button{background:var(--ink)!important;color:white!important}button:disabled{cursor:not-allowed}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #0866ef;outline-offset:3px}#cmsNav{position:sticky;top:0;z-index:20;background:var(--paper);border:1px solid var(--ink);padding:12px;display:flex;gap:8px;flex-wrap:wrap}#cmsNav a{padding:12px;font:600 11px 'IBM Plex Mono',monospace;text-transform:uppercase}#cmsNav a:hover{background:var(--ink);color:white}form,section{scroll-margin-top:100px}#projectRows>div{grid-template-columns:40px minmax(0,1fr) 70px 65px}#projectRows span{overflow-wrap:anywhere}#projectRows button{font-size:12px}body>div:first-child{position:relative} @media(min-width:1100px){body{padding-left:240px!important}#cmsNav{position:fixed;left:max(16px,calc((100vw - 1440px)/2 + 16px));top:24px;width:195px;display:flex;flex-direction:column}#cmsNav a{border-bottom:1px solid var(--ink)} }@media(max-width:767px){body{padding:12px!important}body>div,body>section{padding:16px!important;margin-top:16px!important}form{padding:12px!important}#cmsNav{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;margin-top:12px!important}#cmsNav a{flex:none}#projectRows>div{grid-template-columns:28px minmax(0,1fr) 48px 48px;gap:6px}#projectRows button{flex:1}h1,h2{overflow-wrap:anywhere}input[type=color]{min-width:44px;min-height:44px} }
-</style><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>.upload-hint{display:block;font:400 11px/1.6 "IBM Plex Mono",monospace;color:#46566c;margin:7px 0 12px;text-transform:none;letter-spacing:0}</style></head>
+</style><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>.upload-hint{display:block;font:400 11px/1.6 "IBM Plex Mono",monospace;color:#46566c;margin:7px 0 12px;text-transform:none;letter-spacing:0}</style><style>
+#cmsNav{padding:0;gap:0;overflow:visible;flex-wrap:nowrap;white-space:normal}#cmsMenuToggle{display:none}#cmsMenuLinks{display:grid;gap:0;width:100%}#cmsMenuLinks a{display:flex;align-items:center;min-height:48px;border:0;border-bottom:1px solid var(--ink);font-size:12px;padding:12px 16px}#cmsMenuLinks a:last-child{border-bottom:0}#cmsMenuLinks a[aria-current="location"]{background:var(--ink);color:white}#cmsMenuToggle small{display:block;font:10px 'IBM Plex Mono',monospace;letter-spacing:.08em}#cmsMenuToggle strong{display:block;font-size:17px;text-transform:none} @media(max-width:1099px){#cmsNav{position:sticky;top:8px;display:block;z-index:50;margin-bottom:16px}#cmsMenuToggle{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;background:var(--ink);color:white;min-height:60px}#cmsMenuLinks{display:none;position:absolute;top:100%;left:-1px;right:-1px;width:auto;background:var(--paper);border:1px solid var(--ink);max-height:60vh;overflow-y:auto;grid-template-columns:repeat(2,minmax(0,1fr))}#cmsNav[data-open="true"] #cmsMenuLinks{display:grid}#cmsMenuLinks a{border-bottom:1px solid var(--ink);border-right:1px solid var(--ink);white-space:normal;overflow-wrap:anywhere}#cmsMenuLinks a:last-child{border-bottom:1px solid var(--ink)} }@media(min-width:1100px){#cmsNav{max-height:calc(100vh - 48px);overflow-y:auto} }
+</style></head>
 <body class="bg-[#FAF9F6] text-[#1A1A1A] p-4 md:p-12 lg:p-20 space-y-12">
 
     <div class="max-w-4xl mx-auto border border-black p-6 bg-white flex justify-between items-center uppercase tracking-wildest text-xs font-bold select-none">
@@ -23,7 +25,7 @@
         <p class="text-xs font-mono uppercase">// Development / Prueba de paletas</p>
         <h1 class="text-3xl font-black mt-4">Studio control.</h1><label class="block text-xs font-bold mt-4">Clave de administración (durante esta sesión del panel)<input id="adminToken" type="password" autocomplete="off" class="w-full border border-black p-2 mt-2"></label>
         <p class="text-sm mt-3">Paletas y portfolio habilitados únicamente en desarrollo. Los demás módulos permanecen bloqueados.</p>
-        <nav id="cmsNav" aria-label="Módulos del CMS">
+        <nav id="cmsNav" aria-label="Módulos del CMS"><button type="button" id="cmsMenuToggle" aria-expanded="false" aria-controls="cmsMenuLinks"><span><small>SECCIÓN ACTUAL</small><strong id="cmsActiveLabel">Portfolio</strong></span><span aria-hidden="true">☰</span></button><div id="cmsMenuLinks">
         <a class="border-r border-b border-black p-4" href="#cmsForm">Portfolio ↘</a>
         <a class="border-r border-b border-black p-4" href="#infoTextosForm">Studio ↘</a>
         <a class="border-r border-b border-black p-4" href="#infoLogosForm">Clientes ↘</a>
@@ -32,7 +34,7 @@
         <a class="border-r border-b border-black p-4" href="#colorForm">Identidad ↘</a>
         <a class="border-r border-b border-black p-4" href="#redesForm">Redes ↘</a>
         <a class="border-r border-b border-black p-4" href="#projectList">Inventario ↘</a>
-        </nav>
+        </div></nav>
     </div>
     <section id="projectList" class="max-w-4xl mx-auto border border-black p-6 bg-white"><h2 class="font-black text-xl uppercase">Portfolio / Inventario</h2><p id="projectStatus" class="text-xs mt-3" role="status">Cargando proyectos...</p><div id="projectRows" class="mt-4"></div></section>
     <!-- FORMULARIO 1: OBRAS -->
@@ -267,5 +269,7 @@
         cargarDatos();
         loadInventory();
     </script>
-</body>
+<script>
+(()=>{const nav=document.getElementById('cmsNav'),toggle=document.getElementById('cmsMenuToggle'),label=document.getElementById('cmsActiveLabel'),links=[...nav.querySelectorAll('a')];function open(v){nav.dataset.open=String(v);toggle.setAttribute('aria-expanded',String(v));}function active(a){links.forEach(x=>x.removeAttribute('aria-current'));a.setAttribute('aria-current','location');label.textContent=a.textContent.replace('↘','').trim();}toggle.addEventListener('click',()=>open(nav.dataset.open!=='true'));links.forEach(a=>a.addEventListener('click',()=>{active(a);open(false);}));document.addEventListener('click',e=>{if(!nav.contains(e.target))open(false);});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.dataset.open==='true'){open(false);toggle.focus();}});active(links.find(a=>a.hash===location.hash)||links[0]);let pending=false;window.addEventListener('scroll',()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;const targets=links.map(a=>({a,el:document.getElementById(a.hash.slice(1))})).filter(x=>x.el).sort((a,b)=>a.el.getBoundingClientRect().top-b.el.getBoundingClientRect().top);const current=targets.filter(x=>x.el.getBoundingClientRect().top<=120).pop();if(current)active(current.a);});},{passive:true});})();
+</script></body>
 </html>
