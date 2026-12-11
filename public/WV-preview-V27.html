@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>W&amp;V — Preview V27</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Montserrat', sans-serif; }
+        .wide-container { width: 100%; height: auto; background-color: #000000; overflow: hidden; display: flex; align-items: flex-end; padding: 40px 0; cursor: pointer; }
+        #kinetic-wrapper { display: flex; white-space: nowrap; width: max-content; transform-origin: left bottom; font-weight: 900; transform: scaleX(var(--scale-reposo, 1)); transition: transform 0.65s cubic-bezier(0.25, 1, 0.5, 1), font-weight 0.65s cubic-bezier(0.25, 1, 0.5, 1); }
+        .wide-container:hover #kinetic-wrapper { font-weight: 200; transform: scaleX(var(--scale-hover, 1)); }
+        .word-wide, .word-vertical { font-size: 24vw; color: #FAF9F6; line-height: 0.75; text-transform: uppercase; letter-spacing: -0.03em; display: inline-block; }
+        .menu-link { font-weight: 900; transition: font-weight 0.4s cubic-bezier(0.25, 1, 0.5, 1), letter-spacing 0.4s ease; cursor: pointer; }
+        .menu-link:hover { font-weight: 100; letter-spacing: 0.02em; }
+        @keyframes marquee-infinite { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .marquee-track { display: flex; width: max-content; animation: marquee-infinite 150s linear infinite; }
+
+        /* MAQUETADO CSS NATIVO PARA LOS LATERALES ASCII */
+        .ascii-gutter-panel {
+            position: fixed; top: 0; bottom: 0; width: calc((100vw - 1200px) / 2);
+            display: none; z-index: 0; overflow: hidden; padding: 0 1rem;
+            user-select: none; pointer-events: none;
+        }
+        .ascii-left { left: 0; } .ascii-right { right: 0; }
+        @media (min-width: 1200px) { .ascii-gutter-panel { display: block !important; } }
+    
+:root{--claro:#faf9f6;--oscuro:#0866ef}.main-site-wrapper{container-type:inline-size}.wide-container{background:var(--oscuro)}.word-wide,.word-vertical,#measure-wide-black,#measure-total-thin{font-size:24cqw!important}.v2-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--oscuro);color:var(--oscuro);background:var(--claro)}.v2-cell{padding:clamp(20px,3vw,40px);border-right:1px solid var(--oscuro);min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:28px}.v2-cell:last-child{border-right:0}.v2-two{grid-column:span 2}.v2-three{grid-column:span 3}.v2-four{grid-column:span 4}.v2-label{font-size:11px;text-transform:uppercase;letter-spacing:.09em;font-weight:600}.v2-head{font-size:clamp(26px,4vw,56px);font-weight:800;line-height:1;letter-spacing:-.045em}.v2-copy{font-size:clamp(14px,1.4vw,19px);line-height:1.5;font-weight:400;max-width:620px}.v2-dark{background:var(--oscuro);color:var(--claro)}.v2-link{text-align:left;cursor:pointer;font-weight:700;text-transform:uppercase}.v2-link:hover{background:var(--oscuro);color:var(--claro)}.v2-cap{min-height:235px}.v2-cap h3{font-size:clamp(19px,2.2vw,30px);font-weight:800;letter-spacing:-.04em}.v2-cap p{font-size:14px;line-height:1.5}.v2-placeholder{min-height:260px;background:linear-gradient(135deg,#19242d,#697b80);color:white;justify-content:end}.v2-logos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;align-items:center}.v2-logos img{max-height:48px;max-width:100%;object-fit:contain;margin:auto;filter:grayscale(1)}@media(max-width:767px){.v2-row{grid-template-columns:repeat(2,minmax(0,1fr))}.v2-three,.v2-four,.v2-two{grid-column:span 2}.v2-cell{border-bottom:1px solid var(--oscuro);border-right:0}.v2-cap:nth-child(odd){border-right:1px solid var(--oscuro)}.v2-cap{min-height:190px}.footer-estructura,.footer-estructura>div{height:auto!important;min-height:280px}.home-media-row{height:auto!important}.home-media-row>div{height:auto!important;min-height:160px}.home-media-row video,.home-media-row img{min-height:160px}.v2-logos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ .wv-mark{display:block;width:100%;height:auto;max-width:120px}.wv-intro-mark{margin-top:24px}.wv-intro-mark .wv-mark{max-width:180px}.wv-signature{border-top:1px solid var(--oscuro,#0866ef);padding:32px;display:flex;justify-content:center}.wv-signature .wv-mark{max-width:240px}.wv-reel{position:relative;aspect-ratio:16/8;background:#182d39;overflow:hidden;border-top:1px solid var(--oscuro,#0866ef)}.wv-reel video{width:100%;height:100%;object-fit:cover}.wv-reel-overlay{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);width:100%;height:100%;color:white;opacity:0;transition:opacity .35s;background:transparent;cursor:pointer}.wv-reel:hover .wv-reel-overlay,.wv-reel-overlay:focus-visible{opacity:1}.wv-reel-overlay>span:not(:last-child){border-right:1px solid var(--oscuro,#0866ef)}.wv-play{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:clamp(8px,3vw,36px);gap:12px;font-size:clamp(9px,1.5vw,18px);font-weight:600;text-shadow:0 1px 4px #000}.wv-play svg{max-width:100%;filter:drop-shadow(0 1px 2px #000)}@media(hover:none){.wv-reel-overlay{opacity:1}} 
+.wv-people-photo{position:relative;min-height:340px;background:var(--oscuro);overflow:hidden;border-right:1px solid var(--oscuro)}.wv-people-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1);mix-blend-mode:luminosity;transition:filter .45s,opacity .45s}.wv-people-photo:hover img{filter:none;mix-blend-mode:normal}.footer-zocalo>div:first-child{gap:12px;flex-wrap:wrap}.wv-copyright{font-size:9px}.wv-play svg{filter:none}.main-site-wrapper{container-type:normal}.wide-container{container-type:inline-size}.word-wide,.word-vertical{font-size:24cqw!important}@media(max-width:767px){.wv-people-photo{min-height:250px;border-right:0}}
+</style>
+<style>body{background:#faf9f6!important;color:#0866ef!important}.wide-container{background:#0866ef!important} .main-site-wrapper, header, header *, .footer-zocalo, .footer-zocalo *, .home-media-row, .home-media-row > div {border-color:var(--oscuro,#0866ef)!important} :root{--oscuro:#0866ef;--claro:#faf9f6} body{color:var(--oscuro)!important;background:var(--claro)!important}.wide-container{background:var(--oscuro)!important}</style><style>
+body, .main-site-wrapper {background-color:var(--claro)!important;color:var(--oscuro)!important}
+header,.footer-zocalo {background-color:var(--claro)!important;color:var(--oscuro)!important;border-color:var(--oscuro)!important}
+header > *, .footer-zocalo > * {color:var(--oscuro)!important;border-color:var(--oscuro)!important}
+header button:hover,.footer-zocalo span[onclick]:hover {background-color:var(--oscuro)!important;color:var(--claro)!important}
+.wv-mark {color:inherit!important;fill:currentColor}
+.wv-mark-outline,.wv-mark-outline path {fill:none!important;stroke:currentColor!important;color:inherit!important}
+.wv-intro-mark {color:var(--oscuro)!important}
+</style><style>.wv-full-outline{max-width:120px;flex-shrink:0;color:inherit!important}.wv-full-outline text{fill:currentColor}header button:hover .wv-full-outline,header button:hover .wv-full-outline *{color:var(--claro)!important}</style><style>
+/* Reel: four independent palette-tinted columns, revealed by the existing hover/focus transition. */
+.wv-reel-overlay>span{position:relative;isolation:isolate;}
+.wv-reel-overlay>span::before{content:"";position:absolute;inset:0;background:var(--oscuro,#0866ef);opacity:var(--reel-tint);z-index:-1;pointer-events:none;}
+.wv-reel-overlay>span:nth-child(1){--reel-tint:.12}
+.wv-reel-overlay>span:nth-child(2){--reel-tint:.25}
+.wv-reel-overlay>span:nth-child(3){--reel-tint:.40}
+.wv-reel-overlay>span:nth-child(4){--reel-tint:.65}
+.wv-reel-overlay,.wv-reel-overlay .wv-play{color:#fff !important}
+</style><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><style>
+.v2-label, header, .footer-zocalo, .wv-play, .v2-link, #view-home .tracking-wildest, #view-home #portfolio-block > span, #contactForm label {font-family:'IBM Plex Mono',monospace;letter-spacing:.035em}
+.v2-link{font-size:13px;font-weight:500}.v2-label{font-weight:500}.wv-play{font-weight:500}.v2-cap p{line-height:1.6}.v2-cap{min-height:250px}
+@media(max-width:767px){.v2-cap{min-height:210px}.v2-cap h3{overflow-wrap:anywhere}}
+</style><style>.studio-hero{min-height:420px}.studio-hero h1{font-size:clamp(36px,7cqw,90px);font-weight:800;line-height:.96;letter-spacing:-.055em}.studio-hero .v2-copy{max-width:720px}.studio-label{padding-block:18px}.studio-person{padding:0 0 20px;gap:12px}.studio-person h3,.studio-person>.v2-label{padding-inline:18px}.studio-person h3,.studio-small-head,.studio-step h3{font-size:clamp(16px,2.1vw,28px);font-weight:800;letter-spacing:-.04em}.studio-portrait{aspect-ratio:3/4;display:grid;place-items:center;background:color-mix(in srgb,var(--oscuro) 12%,var(--claro));border-bottom:1px solid var(--oscuro)}.studio-step{min-height:130px}.studio-main .v2-dark{background:var(--oscuro)!important;color:var(--claro)!important}.studio-main .v2-dark *{color:inherit}.studio-main .v2-link:hover{color:var(--claro)}@media(max-width:767px){.studio-hero{min-height:320px}.studio-people .v2-cell:nth-child(odd),.studio-step:nth-child(odd){border-right:1px solid var(--oscuro)}}</style><style>.studio-person{padding:0;gap:0;justify-content:flex-start}.person-trigger{position:relative;display:block;width:100%;aspect-ratio:3/4;overflow:hidden;background:var(--oscuro);color:white;text-align:left}.person-trigger img{width:100%;height:100%;object-fit:cover;filter:grayscale(1);mix-blend-mode:luminosity;transition:filter .4s}.person-trigger:hover img,.person-trigger[aria-expanded=true] img,.person-trigger:focus-visible img{filter:none;mix-blend-mode:normal}.person-bio{position:absolute;inset:0;overflow:auto;padding:16px;background:color-mix(in srgb,var(--oscuro) 82%,transparent);color:white;opacity:0;transition:opacity .3s;font-size:13px;line-height:1.45}.person-trigger:hover .person-bio,.person-trigger:focus-visible .person-bio,.person-trigger[aria-expanded=true] .person-bio{opacity:1}.person-meta{padding:16px;display:grid;gap:8px}.studio-person h3{padding:0}.studio-territory{position:relative;min-height:420px;overflow:hidden;background:var(--oscuro);color:white}.territory-images,.territory-images img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.territory-images img:nth-child(2){animation:territoryfade 12s infinite alternate}.studio-territory:after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--oscuro) 65%,transparent)}.territory-copy{position:relative;z-index:1;display:grid;gap:28px;max-width:650px;color:white!important}.territory-copy *{color:white!important}@keyframes territoryfade{0%,30%{opacity:0}70%,100%{opacity:1}}@media(prefers-reduced-motion:reduce){.territory-images img:nth-child(2){animation:none;opacity:0}}</style><style>.studio-community{grid-column:span var(--community-span,1);min-height:180px;container-type:inline-size;justify-content:space-between}.studio-community .studio-small-head{font-size:clamp(20px,9cqw,64px);line-height:1.05}.studio-people .studio-person{border-bottom:1px solid var(--oscuro)}@media(max-width:767px){.studio-community{grid-column:span var(--community-span-mobile,1)}}</style><style>#home-clients>.v2-cell:first-child{background:var(--oscuro);color:var(--claro)}#home-clients .v2-logos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(76px,1fr));gap:0;align-items:stretch;padding:0}.wv-client-slot{position:relative;display:flex;align-items:center;justify-content:center;min-height:76px;padding:14px;border-bottom:1px solid var(--oscuro);border-right:1px solid var(--oscuro);overflow:hidden}.wv-client-slot:nth-child(even){border-right:0}.wv-client-slot:nth-child(n+5){border-bottom:0}.wv-client-slot img,.wv-client-mask{position:absolute;inset:18%;width:64%;height:64%;object-fit:contain;max-height:none;transition:opacity .45s}.wv-client-slot img{filter:none;opacity:0}.wv-client-mask{background:var(--oscuro);mask-size:contain;mask-position:center;mask-repeat:no-repeat}.wv-client-slot:hover img,.wv-client-slot:focus-within img{opacity:1}.wv-client-slot:hover .wv-client-mask,.wv-client-slot:focus-within .wv-client-mask{opacity:0}.wv-client-slot.is-changing>*{opacity:0!important}@media(max-width:767px){#home-clients .v2-logos{grid-column:span 2;border-top:1px solid var(--oscuro)}}</style><style>.wv-menu-grid{display:grid;grid-template-columns:3fr 1fr;flex:1;min-height:0;align-items:stretch}.wv-menu-links{display:flex;flex-direction:column;justify-content:center}.wv-menu-links .menu-link{padding:clamp(12px,3vh,32px) 5%;border-bottom:0;justify-content:space-between;font-size:clamp(28px,6vw,76px)}.wv-menu-side{border-left:1px solid currentColor;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px}.wv-menu-side a{color:inherit!important}.wv-portfolio-heading{padding:24px;border-bottom:1px solid var(--oscuro);color:var(--oscuro)}.wv-portfolio-heading h1{font-size:clamp(44px,10vw,120px);font-weight:900;line-height:1;letter-spacing:-.06em}.wv-filters{display:grid;grid-template-columns:repeat(4,1fr);color:var(--oscuro)}.wv-filters button{padding:16px 8px;border-right:1px solid var(--oscuro);border-bottom:1px solid var(--oscuro);font:12px 'IBM Plex Mono',monospace;text-transform:uppercase}.wv-filters button[aria-pressed=true]{background:var(--oscuro);color:var(--claro)}.wv-work-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--oscuro)}.wv-work{grid-column:span 4;display:grid;grid-template-columns:3fr 1fr;text-align:left;min-width:0;color:var(--oscuro)}.wv-work.wv-reverse{grid-template-columns:1fr 3fr}.wv-reverse .wv-work-media{order:2}.wv-work.wv-vertical{grid-template-columns:1fr 3fr}.wv-pair .wv-work{grid-column:span 2;display:flex;flex-direction:column;border-right:1px solid var(--oscuro)}.wv-work-media{aspect-ratio:16/9;background:color-mix(in srgb,var(--oscuro) 15%,var(--claro));display:grid;place-items:center;overflow:hidden;font:12px 'IBM Plex Mono',monospace}.wv-vertical .wv-work-media{aspect-ratio:9/16}.wv-work-media img,.wv-work-media video{width:100%;height:100%;object-fit:cover;filter:grayscale(1);transition:filter .4s}.wv-work:hover .wv-work-media>*,.wv-work:focus-visible .wv-work-media>*{filter:none}.wv-work-copy{padding:20px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;flex:1;border-left:1px solid var(--oscuro)}.wv-work-copy h3{font-size:clamp(18px,2vw,30px);font-weight:800;line-height:1.05}.wv-work-copy span{font:11px 'IBM Plex Mono',monospace}.wv-work-copy p{font-size:13px}.wv-pair .wv-work-media{width:100%}.wv-pair .wv-work-copy{width:100%;border-top:1px solid var(--oscuro)}@media(max-width:767px){.wv-menu-grid{grid-template-columns:1fr}.wv-menu-side{border-left:0;flex-direction:row;flex-wrap:wrap}.wv-work,.wv-work.wv-reverse,.wv-work.wv-vertical{display:flex;flex-direction:column}.wv-reverse .wv-work-media{order:0}.wv-work-copy{border-left:0}.wv-filters{grid-template-columns:repeat(2,1fr)}} </style><style>.wv-demo-switch{display:flex;gap:12px;padding:12px 20px;border-bottom:1px solid var(--oscuro);font:12px 'IBM Plex Mono',monospace;color:var(--oscuro)}.wv-demo-switch button[aria-pressed=true]{text-decoration:underline;font-weight:bold}.wv-format-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--oscuro)}.wv-format-card{min-width:0;text-align:left;display:flex;flex-direction:column;border-right:1px solid var(--oscuro);color:var(--oscuro)}.wv-format-card .wv-work-media{aspect-ratio:var(--ratio);width:100%;}.wv-format-card .wv-work-copy{border-left:0;border-top:1px solid var(--oscuro);padding:12px;justify-content:flex-start}.wv-format-card:hover img,.wv-format-card:focus-visible img,.wv-format-card:hover video{filter:none}.wv-format-note{padding:18px;display:flex;flex-direction:column;justify-content:space-between;color:var(--oscuro);font:12px 'IBM Plex Mono',monospace}.wv-format-note strong{font:800 clamp(18px,3vw,42px) Montserrat,sans-serif;line-height:1}.wv-format-card img{object-fit:contain;background:var(--claro)}@media(max-width:767px){.wv-format-row{grid-template-columns:repeat(2,minmax(0,1fr))}.wv-format-card,.wv-format-note{grid-column:span var(--mobile-span,1)!important}}</style><style>
+.wv-logo-marquee{color:#101010!important;opacity:1;animation-duration:55s;align-items:center}.wv-logo-marquee svg{flex:none;width:max(145vw,180vh);height:auto;display:block;padding-right:8vw;box-sizing:content-box}@media(prefers-reduced-motion:reduce){.wv-logo-marquee{animation:none}}
+</style>
+<style>#full-screen-menu{background:var(--oscuro,#000)!important;color:var(--claro,#fff)!important}.wv-logo-marquee svg,.wv-logo-marquee path{fill:color-mix(in srgb,var(--oscuro,#000) 94%,var(--claro,#fff) 6%)!important;stroke:none!important}</style>
+<style>.pd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--oscuro)}.pd-cell{padding:clamp(12px,2vw,30px);border-right:1px solid var(--oscuro);min-width:0}.pd-cell:last-child{border-right:0}.pd-title{font-size:clamp(30px,6vw,84px);line-height:.95;letter-spacing:-.06em;font-weight:700;overflow-wrap:anywhere}.pd-label{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase}.pd-media{background:#111;display:flex;justify-content:center;align-items:center;min-width:0}.pd-media img,.pd-media video,.pd-media iframe{width:100%;height:100%;object-fit:contain;border:0;max-height:85vh}.pd-nav{display:flex;justify-content:space-between;gap:12px;padding:18px;border-bottom:1px solid var(--oscuro);font-family:'IBM Plex Mono',monospace;font-size:12px}.pd-copy{white-space:pre-line;line-height:1.5}.pd-gallery img{width:100%;height:auto;display:block;cursor:zoom-in}@media(max-width:640px){.pd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pd-grid>*{grid-column:span 2!important}.pd-cell{border-bottom:1px solid var(--oscuro)}} </style><style>#project-viewer{position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:clamp(10px,2vw,28px);background:var(--oscuro,#111);color:var(--claro,#fff);box-sizing:border-box;overflow:hidden}#project-viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px}#project-viewer::backdrop{background:#000a}.pv-top,.pv-bottom{display:flex;align-items:center;gap:12px;justify-content:space-between;border-color:currentColor;border-style:solid;border-width:0 0 1px;padding:8px 0;font:12px 'IBM Plex Mono',monospace;background:transparent!important;color:inherit!important}.pv-bottom{border-width:1px 0 0}.pv-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pv-body{display:flex;min-height:0;min-width:0;gap:16px}.pv-stage{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000}.pv-stage img,.pv-stage video,.pv-stage iframe{object-fit:contain;max-width:100%;max-height:100%;border:0}.pv-info{width:30%;overflow:auto;border-left:1px solid;padding:16px;font-size:14px}.pv-info h3{font:12px monospace;margin:12px 0 4px}.pv-info[hidden]{display:none}#project-viewer button{color:inherit!important;background:transparent!important;border:0;cursor:pointer;white-space:nowrap}@media(max-width:600px){.pv-body{flex-direction:column}.pv-info{width:100%;max-height:30%;border-left:0;border-top:1px solid;padding:8px}.pv-bottom{gap:7px;font-size:10px}}</style><style>
+/* V21: responsive overrides, preserving the desktop grid and palette */
+.main-site-wrapper, .v2-cell, .wv-work-copy, .wv-menu-links {min-width:0}
+#contactForm input,#contactForm textarea{min-width:0;max-width:100%}
+#project-viewer{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#project-viewer button{min-height:44px;min-width:36px;padding:4px}
+#project-viewer .pv-top>*{color:inherit!important;border-color:currentColor!important}
+.pv-stage>*{flex:none}.pv-info{min-width:0;overflow-wrap:anywhere;overscroll-behavior:contain}
+#full-screen-menu{height:100dvh;bottom:auto;overflow-y:auto;overscroll-behavior:contain}
+#full-screen-menu .wv-menu-grid{flex:1 0 auto}
+@media(min-width:768px) and (max-width:1023px){
+.v2-cell{padding:24px;gap:20px}.v2-cap{min-height:230px}.v2-cap h3{font-size:22px}.wv-work-copy{padding:14px}.footer-estructura,.footer-estructura>div{height:auto!important;min-height:340px}.wv-menu-side{padding:12px}.studio-person{padding:0}
+}
+@media(max-width:767px){
+.main-site-wrapper>header>button,.footer-zocalo>div{padding:12px!important}.main-site-wrapper>header .wv-full-outline{max-width:100px}.wide-container{padding:24px 0}.v2-cell{padding:20px;gap:20px}.v2-head{font-size:clamp(30px,8vw,48px)}.v2-copy{font-size:16px}.v2-cap{min-height:0;padding:18px 12px}.v2-cap h3{font-size:clamp(19px,5vw,26px)}.v2-cap p{font-size:13px}.studio-person{padding:0}.studio-hero{min-height:0;padding-block:36px}.studio-hero h1{font-size:clamp(36px,9vw,62px)}.studio-territory{min-height:340px}.studio-step{min-height:100px}.person-meta{padding:12px}.person-bio{padding:10px;font-size:12px}.wv-reel{aspect-ratio:16/9}.wv-play{font-size:11px;padding:8px;gap:6px}.wv-work-copy{padding:12px;overflow-wrap:anywhere}.wv-work-copy h3{font-size:20px}.wv-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.wv-filters button{min-height:44px;overflow-wrap:anywhere}.wv-portfolio-heading{padding:20px}.wv-portfolio-heading h1{font-size:clamp(38px,12vw,80px)}.wv-demo-switch{flex-wrap:wrap}.footer-estructura,.footer-estructura>div{height:auto!important;min-height:0;overflow:visible!important}.footer-estructura>div{padding:24px!important;gap:24px}.footer-estructura form{gap:20px}.footer-estructura input,.footer-estructura textarea{font-size:16px!important}.wv-menu-links .menu-link{font-size:clamp(30px,9vw,60px);padding:14px 5%;min-height:56px}.wv-menu-side{padding:16px;gap:10px}.menu-internal-header>div,.menu-internal-header>button{padding:12px!important}.pv-body{gap:8px}.pv-info{font-size:13px}.pv-bottom{gap:4px}.pv-title{font-size:11px}
+}
+@media(max-width:600px) and (orientation:portrait){.pv-info{flex:0 1 32%;max-height:32%;min-height:0}.pv-bottom{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto}.pv-title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.pv-top{font-size:10px}}
+@media(max-height:500px) and (orientation:landscape){#project-viewer[open]{gap:4px}.pv-top,.pv-bottom{padding:0}.pv-body{flex-direction:row}.pv-info{width:32%;max-height:none;border-top:0;border-left:1px solid;padding:8px}.wv-menu-links .menu-link{padding:6px 5%;font-size:clamp(24px,6vh,40px);min-height:36px}.wv-menu-side{padding:8px}.menu-internal-header>*{padding:8px!important}}
+@media(hover:none){.wv-work-media img,.wv-work-media video,.wv-people-photo img{filter:none;mix-blend-mode:normal}.wv-reel-overlay{opacity:1}.wide-container{touch-action:manipulation}.wide-container #kinetic-wrapper{font-weight:200;transform:scaleX(var(--scale-hover,1))}}
+@media(prefers-reduced-motion:reduce){#kinetic-wrapper,.wv-work-media>*,.person-bio{transition:none!important}.wv-logo-marquee{animation:none!important}}
+</style><style>
+#full-screen-menu .menu-internal-header{box-sizing:border-box;flex-shrink:0;font-family:'IBM Plex Mono',monospace;letter-spacing:.035em;font-weight:500;color:var(--claro,#faf9f6);border-color:currentColor!important}
+#full-screen-menu .menu-internal-header>*{color:inherit;border-color:currentColor!important;padding:20px!important}
+#full-screen-menu .wv-menu-links .menu-link{border:0!important}
+#full-screen-menu .menu-internal-header #menu-close:hover{color:var(--oscuro,#000)!important;background:var(--claro,#faf9f6)!important}
+@media(max-width:767px){#full-screen-menu .menu-internal-header>*{padding:12px!important}}
+</style>
+<style>
+#full-screen-menu .wv-menu-footer,#full-screen-menu .wv-menu-footer *,#full-screen-menu .wv-menu-side,#full-screen-menu .wv-menu-side *,#full-screen-menu .wv-menu-links,#full-screen-menu .wv-menu-links *{color:var(--claro,#faf9f6)!important;border-color:var(--claro,#faf9f6)!important}
+#full-screen-menu{border-color:var(--claro,#faf9f6)!important}
+#full-screen-menu .social-link-item.hidden{display:none!important}
+</style>
+<style>#full-screen-menu .menu-home-logo:hover{background:var(--claro)!important;color:var(--oscuro)!important}#full-screen-menu .menu-home-logo .wv-full-outline{max-width:120px;width:100%;height:auto;max-height:100%}@media(max-width:767px){#full-screen-menu .menu-home-logo .wv-full-outline{max-width:100px}}</style></head>
+<body class="bg-[#FAF9F6] text-[#1A1A1A] antialiased overflow-x-hidden">
+
+    <pre class="ascii-gutter-panel ascii-left font-mono font-black text-[11px] leading-none tracking-wildest opacity-15 whitespace-pre"></pre>
+    <pre class="ascii-gutter-panel ascii-right font-mono font-black text-[11px] leading-none tracking-wildest opacity-15 whitespace-pre"></pre>
+
+    <div class="max-w-[1200px] mx-auto border-x border-black min-h-screen flex flex-col justify-between relative bg-[#FAF9F6] main-site-wrapper z-10">
+
+        <header class="border-b border-black grid grid-cols-2 md:grid-cols-4 uppercase tracking-wider text-sm sticky top-0 bg-[#FAF9F6] z-50 select-none font-medium">
+            <button onclick="navegarView('home', 'top')" class="p-5 border-r border-black font-bold flex items-center hover:bg-black hover:text-white transition-all duration-200 text-left focus:outline-none"><svg class="wv-mark wv-full-outline" xmlns="http://www.w3.org/2000/svg" viewBox="165 160 475 282" role="img" aria-label="Wide &amp; Vertical">
+  <!-- Generator: Adobe Illustrator 31.0.1, SVG Export Plug-In . SVG Version: 2.1.5 Build 8)  -->
+  <defs>
+    <style>
+      .wvl0 {
+        letter-spacing: 0em;
+      }
+
+      .wvl0, .wvl1, .wvl2, .wvl3, .wvl4, .wvl5, .wvl6, .wvl7, .wvl8, .wvl9, .wvl10 {
+        isolation: isolate;
+      }
+
+      .wvl0, .wvl1, .wvl2, .wvl3, .wvl9 {
+        font-family: Montserrat, sans-serif;
+      }
+
+      .wvl0, .wvl2, .wvl3, .wvl4, .wvl6, .wvl7, .wvl8, .wvl10 {
+        font-size: 61px;
+      }
+
+      .wvl1, .wvl9 {
+        font-size: 44px;
+        letter-spacing: 0em;
+      }
+
+      .wvl3 {
+        letter-spacing: 0em;
+      }
+
+      .wvl4, .wvl6, .wvl7, .wvl8, .wvl10 {
+        font-family: Montserrat, sans-serif;
+        font-weight: 700;
+      }
+
+      .wvl11, .wvl9, .wvl12 {
+        stroke: currentColor;
+        stroke-miterlimit: 10;
+      }
+
+      .wvl11, .wvl12 {
+        fill: none;
+      }
+
+      .wvl6 {
+        letter-spacing: 0em;
+      }
+
+      .wvl7 {
+        letter-spacing: 0em;
+      }
+
+      .wvl8 {
+        letter-spacing: 0em;
+      }
+
+      .wvl12 {
+        stroke-width: 3px;
+      }
+
+      .wvl10 {
+        letter-spacing: 0em;
+      }
+     .wv-full-outline text {fill:currentColor;}
+    </style>
+  </defs>
+  <path class="wvl12" d="M580,170.8H580c-23.6,0-42.7,19.1-42.7,42.6v12.9l-43.1-43.1c-16.7-16.7-43.7-16.7-60.4,0h0c-16.1,16.1-16.6,41.9-1.6,58.6l-58.6-58.6c-16.7-16.7-43.7-16.7-60.4,0h0c-15.5,15.5-16.5,39.9-3.2,56.7l-56.7-56.7c-16.7-16.7-43.7-16.7-60.4,0h0c-16.6,16.6-16.6,43.7,0,60.3l116,116c16.7,16.6,43.7,16.6,60.3,0h0c15.6-15.5,16.6-40,3.3-56.7l56.7,56.7c16.7,16.6,43.7,16.6,60.3,0h0c16.2-16.1,16.7-41.9,1.6-58.7l58.7,58.7q.7.7,1.5,1.4c.3.3.5.5.8.7.3.2.5.5.8.7.3.3.7.5,1,.8.2.1.4.3.6.5.4.2.8.5,1.1.8.2,0,.4.2.6.4.4.2.8.5,1.2.7.2.1.4.3.6.4.4.2.8.4,1.2.7q.3.1.6.3c.4.2.8.4,1.1.6.3.1.5.2.8.4.3.1.7.3,1,.4.3.2.6.3.9.4l1,.4c.3.1.7.3,1,.4.3,0,.6.2.8.3.4.1.8.2,1.2.4.3,0,.5,0,.8.2.4,0,.8.2,1.3.3.2,0,.4.1.6.2q.7.1,1.4.3c.2,0,.4,0,.7,0,.4.2.9.3,1.3.3.3,0,.6,0,.8.1q.6.1,1.3.2c.3,0,.7,0,1.1,0,.3,0,.6.1,1,.1q1,0,2.1,0h0q1,0,2.1,0c.3,0,.6,0,1,0,.3,0,.7,0,1.1-.1q.6,0,1.2-.2c.3,0,.5,0,.8,0,.5-.1.9-.2,1.4-.3.2,0,.4,0,.6-.1.5-.1,1-.2,1.4-.3.2,0,.5-.1.7-.2.4,0,.8-.2,1.3-.3.2-.1.5-.2.7-.2.4-.2.8-.3,1.2-.4.3-.1.5-.2.8-.3.4-.1.7-.3,1.1-.4.3-.1.6-.2.9-.4.3,0,.6-.2.9-.4.3-.1.7-.3,1-.4.3-.2.5-.3.8-.4.4-.2.7-.4,1.1-.6q.3-.2.7-.3c.4-.3.8-.5,1.1-.7.2-.1.4-.3.6-.4.4-.2.8-.5,1.2-.7.2-.2.4-.3.6-.4.4-.3.7-.6,1.1-.8.2-.2.4-.4.6-.5.4-.3.7-.5,1-.8.3-.2.6-.5.9-.7.2-.2.5-.4.7-.7q1.6-1.4,3-3c.2-.2.4-.4.6-.7.3-.3.5-.5.7-.8.3-.4.6-.7.8-1,.2-.2.4-.4.5-.7.3-.3.6-.7.8-1.1.1-.2.3-.4.4-.6.3-.3.5-.7.8-1.1,0-.2.2-.4.3-.6.3-.4.5-.8.7-1.2.1-.2.3-.4.4-.6.2-.4.4-.8.5-1.2.2-.2.3-.5.4-.7.2-.4.3-.7.5-1.1.1-.2.3-.6.4-.9.1-.3.2-.6.4-.9,0-.3.2-.7.3-1,.1-.3.2-.6.3-.9q.2-.6.4-1.2c0-.2.2-.4.2-.7.1-.4.3-.8.4-1.3,0-.2,0-.4.1-.7.1-.4.2-.9.3-1.3,0-.2.1-.5.1-.7.1-.5.2-.9.3-1.4,0-.2,0-.5,0-.8.1-.4.2-.8.2-1.2,0-.4,0-.7.1-1.1,0-.3,0-.7,0-1q.1-1,.1-2.1h0v-115.9C622.6,189.9,603.5,170.8,580,170.8Z"/>
+  <g class="wvl5">
+    <text class="wvl7" transform="translate(183.8 428)"><tspan x="0" y="0">W</tspan></text>
+    <text class="wvl4" transform="translate(254.6 428)"><tspan x="0" y="0">I</tspan></text>
+    <text class="wvl10" transform="translate(274.8 428)"><tspan x="0" y="0">D</tspan></text>
+    <text class="wvl6" transform="translate(324.5 428)"><tspan x="0" y="0">E</tspan></text>
+    <text class="wvl8" transform="translate(364.5 428)"><tspan x="0" y="0">&amp;</tspan></text>
+  </g>
+  <g class="wvl5">
+    <text class="wvl3" transform="translate(408.7 428) scale(.7 1)"><tspan x="0" y="0">V</tspan></text>
+    <text class="wvl0" transform="translate(438.6 428) scale(.7 1)"><tspan x="0" y="0">E</tspan></text>
+    <text class="wvl3" transform="translate(465.8 428) scale(.7 1)"><tspan x="0" y="0">R</tspan></text>
+    <text class="wvl3" transform="translate(496.6 428) scale(.7 1)"><tspan x="0" y="0">T</tspan></text>
+    <text class="wvl3" transform="translate(521 428) scale(.7 1)"><tspan x="0" y="0">I</tspan></text>
+    <text class="wvl2" transform="translate(533.5 428) scale(.7 1)"><tspan x="0" y="0">C</tspan></text>
+    <text class="wvl3" transform="translate(565.1 428) scale(.7 1)"><tspan x="0" y="0">A</tspan></text>
+    <text class="wvl2" transform="translate(595.8 428) scale(.7 1)"><tspan x="0" y="0">L</tspan></text>
+  </g>
+  <circle class="wvl11" cx="212.3" cy="342.3" r="28.5"/>
+  <g class="wvl5">
+    <text class="wvl9" transform="translate(196.4 358.1)"><tspan x="0" y="0">R</tspan></text>
+  </g>
+  <g class="wvl5">
+    <text class="wvl7" transform="translate(183.8 428)"><tspan x="0" y="0">W</tspan></text>
+    <text class="wvl4" transform="translate(254.6 428)"><tspan x="0" y="0">I</tspan></text>
+    <text class="wvl10" transform="translate(274.8 428)"><tspan x="0" y="0">D</tspan></text>
+    <text class="wvl6" transform="translate(324.5 428)"><tspan x="0" y="0">E</tspan></text>
+    <text class="wvl8" transform="translate(364.5 428)"><tspan x="0" y="0">&amp;</tspan></text>
+  </g>
+  <g class="wvl5">
+    <text class="wvl3" transform="translate(408.7 428) scale(.7 1)"><tspan x="0" y="0">V</tspan></text>
+    <text class="wvl0" transform="translate(438.6 428) scale(.7 1)"><tspan x="0" y="0">E</tspan></text>
+    <text class="wvl3" transform="translate(465.8 428) scale(.7 1)"><tspan x="0" y="0">R</tspan></text>
+    <text class="wvl3" transform="translate(496.6 428) scale(.7 1)"><tspan x="0" y="0">T</tspan></text>
+    <text class="wvl3" transform="translate(521 428) scale(.7 1)"><tspan x="0" y="0">I</tspan></text>
+    <text class="wvl2" transform="translate(533.5 428) scale(.7 1)"><tspan x="0" y="0">C</tspan></text>
+    <text class="wvl3" transform="translate(565.1 428) scale(.7 1)"><tspan x="0" y="0">A</tspan></text>
+    <text class="wvl2" transform="translate(595.8 428) scale(.7 1)"><tspan x="0" y="0">L</tspan></text>
+  </g>
+  <circle class="wvl12" cx="212.3" cy="342.3" r="28.5"/>
+  <g class="wvl5">
+    <text class="wvl1" transform="translate(196.4 358.1)"><tspan x="0" y="0">R</tspan></text>
+  </g>
+</svg></button>
+            <div class="p-5 border-r border-black hidden md:flex items-center text-gray-500">Latam al mundo</div>
+            <button onclick="navegarView('home', 'contact')" class="p-5 border-r border-black hidden md:flex items-center hover:bg-black hover:text-white transition-all duration-200 text-left focus:outline-none">Contacto ↓</button>
+            <button id="menu-open" class="p-5 flex items-center justify-end md:justify-center font-bold hover:bg-black hover:text-white transition-all duration-200 focus:outline-none uppercase tracking-wider text-sm">MENÚ</button>
+        </header>
+
+        <div id="full-screen-menu" class="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[1200px] bg-[#000000] text-[#FAF9F6] z-[100] translate-y-[-100%] transition-transform duration-500 ease-in-out flex flex-col justify-between overflow-hidden border-x border-black">
+            <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none flex items-center select-none" aria-hidden="true"><div class="marquee-track wv-logo-marquee"><svg viewBox="180 167 446 207" aria-hidden="true" fill="currentColor"><path d="M579.96,170.78h0c-23.56,0-42.67,19.1-42.67,42.67v12.84l-43.11-43.11c-16.66-16.66-43.68-16.66-60.34,0h0c-16.12,16.11-16.65,41.91-1.6,58.66l-58.66-58.66c-16.66-16.66-43.68-16.66-60.34,0h0c-15.51,15.51-16.58,39.97-3.23,56.72l-56.72-56.72c-16.66-16.66-43.68-16.66-60.35,0h0c-16.66,16.67-16.66,43.68,0,60.35l115.96,115.95c16.66,16.67,43.68,16.67,60.34,0h0c15.51-15.5,16.58-39.97,3.23-56.72l56.72,56.72c16.67,16.67,43.68,16.67,60.35,0h0c16.11-16.11,16.64-41.9,1.59-58.65l58.66,58.65q.75.75,1.53,1.46c.25.22.5.43.75.65.28.24.55.48.83.71.32.26.66.52.99.77.21.17.42.34.64.5.37.28.74.53,1.11.79.2.14.39.28.59.41.38.26.77.5,1.16.75.2.12.39.25.59.37.39.23.78.45,1.17.67.22.12.44.24.66.36.37.2.74.39,1.11.58.26.12.51.25.77.38.34.16.69.31,1.03.46.31.14.61.27.91.4.31.12.62.24.93.36.35.14.7.27,1.05.4.27.1.55.19.82.28.4.13.79.26,1.19.38.24.07.49.14.73.21.43.12.86.24,1.3.35.22.05.45.1.68.15.44.11.89.21,1.35.3.23.05.46.08.7.12.44.08.89.17,1.34.23.27.04.54.07.8.1.42.06.84.11,1.26.15.36.04.72.06,1.08.09.33.02.66.05.99.07q1.06.05,2.11.05h0q1.06,0,2.12-.05c.33-.02.66-.05.99-.07.36-.03.72-.05,1.08-.09.42-.04.84-.09,1.26-.15.26-.03.53-.06.8-.1.45-.06.9-.15,1.35-.23.23-.04.46-.07.69-.12.46-.09.91-.19,1.36-.3.22-.05.45-.1.67-.15.44-.11.87-.23,1.3-.35.24-.07.49-.14.73-.21.4-.12.79-.25,1.19-.38.27-.09.55-.18.82-.28.35-.13.7-.26,1.06-.4.3-.12.61-.24.91-.36.31-.13.61-.26.92-.4.34-.15.69-.3,1.03-.46.26-.13.51-.26.77-.38.37-.19.74-.38,1.11-.58.22-.12.44-.24.66-.36.39-.22.78-.44,1.17-.67.2-.12.39-.25.59-.37.39-.25.78-.49,1.16-.75.2-.13.39-.27.59-.41.37-.26.74-.51,1.11-.79.22-.16.43-.33.64-.5.33-.25.67-.51.99-.77.28-.23.56-.48.83-.72.25-.21.5-.42.75-.64q1.56-1.42,2.98-2.99c.22-.24.43-.49.65-.74.24-.28.48-.55.71-.84.27-.32.52-.65.78-.98.16-.22.34-.43.5-.65.27-.36.53-.73.79-1.11.13-.19.27-.38.4-.58.26-.38.51-.77.75-1.16.12-.2.25-.4.37-.6.23-.38.45-.77.67-1.16.12-.22.25-.44.37-.66.2-.37.38-.75.57-1.12.13-.25.26-.51.38-.77.16-.34.31-.68.47-1.03.13-.3.27-.6.39-.91.13-.31.25-.61.37-.92.13-.35.27-.7.39-1.06.1-.27.19-.54.28-.81.13-.4.26-.8.39-1.2.07-.24.13-.48.2-.72.12-.43.24-.86.35-1.3.06-.23.11-.45.16-.68.1-.45.21-.9.29-1.35.05-.24.09-.47.13-.7.08-.45.16-.9.23-1.35.04-.26.06-.53.1-.8.05-.42.11-.83.15-1.25.03-.36.05-.72.08-1.08.02-.34.06-.67.07-1q.05-1.05.06-2.11h0v-115.86C622.64,189.88,603.53,170.78,579.96,170.78Z"/><path d="M218.44,333.74q-1.93-1.59-5.67-1.59h-6.69v12.28h6.69q3.74,0,5.67-1.61t1.94-4.55T218.44,333.74Z"/><path d="M212.31,313.81c-15.76,0-28.54,12.77-28.54,28.53s12.78,28.53,28.54,28.53,28.53-12.77,28.53-28.53S228.06,313.81,212.31,313.81ZM220.51,358.11l-6.29-9.02q-.4.05-1.19.05h-6.95v8.97h-5.72v-30.8h12.67q4.01,0,6.98,1.32t4.55,3.79,1.58,5.85-1.69,5.98-4.86,3.74l7.08,10.12H220.51Z"/></svg><svg viewBox="180 167 446 207" aria-hidden="true" fill="currentColor"><path d="M579.96,170.78h0c-23.56,0-42.67,19.1-42.67,42.67v12.84l-43.11-43.11c-16.66-16.66-43.68-16.66-60.34,0h0c-16.12,16.11-16.65,41.91-1.6,58.66l-58.66-58.66c-16.66-16.66-43.68-16.66-60.34,0h0c-15.51,15.51-16.58,39.97-3.23,56.72l-56.72-56.72c-16.66-16.66-43.68-16.66-60.35,0h0c-16.66,16.67-16.66,43.68,0,60.35l115.96,115.95c16.66,16.67,43.68,16.67,60.34,0h0c15.51-15.5,16.58-39.97,3.23-56.72l56.72,56.72c16.67,16.67,43.68,16.67,60.35,0h0c16.11-16.11,16.64-41.9,1.59-58.65l58.66,58.65q.75.75,1.53,1.46c.25.22.5.43.75.65.28.24.55.48.83.71.32.26.66.52.99.77.21.17.42.34.64.5.37.28.74.53,1.11.79.2.14.39.28.59.41.38.26.77.5,1.16.75.2.12.39.25.59.37.39.23.78.45,1.17.67.22.12.44.24.66.36.37.2.74.39,1.11.58.26.12.51.25.77.38.34.16.69.31,1.03.46.31.14.61.27.91.4.31.12.62.24.93.36.35.14.7.27,1.05.4.27.1.55.19.82.28.4.13.79.26,1.19.38.24.07.49.14.73.21.43.12.86.24,1.3.35.22.05.45.1.68.15.44.11.89.21,1.35.3.23.05.46.08.7.12.44.08.89.17,1.34.23.27.04.54.07.8.1.42.06.84.11,1.26.15.36.04.72.06,1.08.09.33.02.66.05.99.07q1.06.05,2.11.05h0q1.06,0,2.12-.05c.33-.02.66-.05.99-.07.36-.03.72-.05,1.08-.09.42-.04.84-.09,1.26-.15.26-.03.53-.06.8-.1.45-.06.9-.15,1.35-.23.23-.04.46-.07.69-.12.46-.09.91-.19,1.36-.3.22-.05.45-.1.67-.15.44-.11.87-.23,1.3-.35.24-.07.49-.14.73-.21.4-.12.79-.25,1.19-.38.27-.09.55-.18.82-.28.35-.13.7-.26,1.06-.4.3-.12.61-.24.91-.36.31-.13.61-.26.92-.4.34-.15.69-.3,1.03-.46.26-.13.51-.26.77-.38.37-.19.74-.38,1.11-.58.22-.12.44-.24.66-.36.39-.22.78-.44,1.17-.67.2-.12.39-.25.59-.37.39-.25.78-.49,1.16-.75.2-.13.39-.27.59-.41.37-.26.74-.51,1.11-.79.22-.16.43-.33.64-.5.33-.25.67-.51.99-.77.28-.23.56-.48.83-.72.25-.21.5-.42.75-.64q1.56-1.42,2.98-2.99c.22-.24.43-.49.65-.74.24-.28.48-.55.71-.84.27-.32.52-.65.78-.98.16-.22.34-.43.5-.65.27-.36.53-.73.79-1.11.13-.19.27-.38.4-.58.26-.38.51-.77.75-1.16.12-.2.25-.4.37-.6.23-.38.45-.77.67-1.16.12-.22.25-.44.37-.66.2-.37.38-.75.57-1.12.13-.25.26-.51.38-.77.16-.34.31-.68.47-1.03.13-.3.27-.6.39-.91.13-.31.25-.61.37-.92.13-.35.27-.7.39-1.06.1-.27.19-.54.28-.81.13-.4.26-.8.39-1.2.07-.24.13-.48.2-.72.12-.43.24-.86.35-1.3.06-.23.11-.45.16-.68.1-.45.21-.9.29-1.35.05-.24.09-.47.13-.7.08-.45.16-.9.23-1.35.04-.26.06-.53.1-.8.05-.42.11-.83.15-1.25.03-.36.05-.72.08-1.08.02-.34.06-.67.07-1q.05-1.05.06-2.11h0v-115.86C622.64,189.88,603.53,170.78,579.96,170.78Z"/><path d="M218.44,333.74q-1.93-1.59-5.67-1.59h-6.69v12.28h6.69q3.74,0,5.67-1.61t1.94-4.55T218.44,333.74Z"/><path d="M212.31,313.81c-15.76,0-28.54,12.77-28.54,28.53s12.78,28.53,28.54,28.53,28.53-12.77,28.53-28.53S228.06,313.81,212.31,313.81ZM220.51,358.11l-6.29-9.02q-.4.05-1.19.05h-6.95v8.97h-5.72v-30.8h12.67q4.01,0,6.98,1.32t4.55,3.79,1.58,5.85-1.69,5.98-4.86,3.74l7.08,10.12H220.51Z"/></svg></div></div>
+            <div class="relative z-10 border-b border-current grid grid-cols-2 md:grid-cols-4 uppercase tracking-wider text-sm w-full select-none menu-internal-header"><button type="button" aria-label="Volver a inicio" onclick="cerrarMenu(); navegarView('home', 'top')" class="menu-home-logo p-5 border-r border-current font-bold flex items-center text-left transition-colors duration-200"><svg class="wv-mark wv-full-outline" xmlns="http://www.w3.org/2000/svg" viewBox="165 160 475 282" role="img" aria-label="Wide &amp; Vertical">
+  <!-- Generator: Adobe Illustrator 31.0.1, SVG Export Plug-In . SVG Version: 2.1.5 Build 8)  -->
+  <defs>
+    <style>
+      .wvl0 {
+        letter-spacing: 0em;
+      }
+
+      .wvl0, .wvl1, .wvl2, .wvl3, .wvl4, .wvl5, .wvl6, .wvl7, .wvl8, .wvl9, .wvl10 {
+        isolation: isolate;
+      }
+
+      .wvl0, .wvl1, .wvl2, .wvl3, .wvl9 {
+        font-family: Montserrat, sans-serif;
+      }
+
+      .wvl0, .wvl2, .wvl3, .wvl4, .wvl6, .wvl7, .wvl8, .wvl10 {
+        font-size: 61px;
+      }
+
+      .wvl1, .wvl9 {
+        font-size: 44px;
+        letter-spacing: 0em;
+      }
+
+      .wvl3 {
+        letter-spacing: 0em;
+      }
+
+      .wvl4, .wvl6, .wvl7, .wvl8, .wvl10 {
+        font-family: Montserrat, sans-serif;
+        font-weight: 700;
+      }
+
+      .wvl11, .wvl9, .wvl12 {
+        stroke: currentColor;
+        stroke-miterlimit: 10;
+      }
+
+      .wvl11, .wvl12 {
+        fill: none;
+      }
+
+      .wvl6 {
+        letter-spacing: 0em;
+      }
+
+      .wvl7 {
+        letter-spacing: 0em;
+      }
+
+      .wvl8 {
+        letter-spacing: 0em;
+      }
+
+      .wvl12 {
+        stroke-width: 3px;
+      }
+
+      .wvl10 {
+        letter-spacing: 0em;
+      }
+     .wv-full-outline text {fill:currentColor;}
+    </style>
+  </defs>
+  <path class="wvl12" d="M580,170.8H580c-23.6,0-42.7,19.1-42.7,42.6v12.9l-43.1-43.1c-16.7-16.7-43.7-16.7-60.4,0h0c-16.1,16.1-16.6,41.9-1.6,58.6l-58.6-58.6c-16.7-16.7-43.7-16.7-60.4,0h0c-15.5,15.5-16.5,39.9-3.2,56.7l-56.7-56.7c-16.7-16.7-43.7-16.7-60.4,0h0c-16.6,16.6-16.6,43.7,0,60.3l116,116c16.7,16.6,43.7,16.6,60.3,0h0c15.6-15.5,16.6-40,3.3-56.7l56.7,56.7c16.7,16.6,43.7,16.6,60.3,0h0c16.2-16.1,16.7-41.9,1.6-58.7l58.7,58.7q.7.7,1.5,1.4c.3.3.5.5.8.7.3.2.5.5.8.7.3.3.7.5,1,.8.2.1.4.3.6.5.4.2.8.5,1.1.8.2,0,.4.2.6.4.4.2.8.5,1.2.7.2.1.4.3.6.4.4.2.8.4,1.2.7q.3.1.6.3c.4.2.8.4,1.1.6.3.1.5.2.8.4.3.1.7.3,1,.4.3.2.6.3.9.4l1,.4c.3.1.7.3,1,.4.3,0,.6.2.8.3.4.1.8.2,1.2.4.3,0,.5,0,.8.2.4,0,.8.2,1.3.3.2,0,.4.1.6.2q.7.1,1.4.3c.2,0,.4,0,.7,0,.4.2.9.3,1.3.3.3,0,.6,0,.8.1q.6.1,1.3.2c.3,0,.7,0,1.1,0,.3,0,.6.1,1,.1q1,0,2.1,0h0q1,0,2.1,0c.3,0,.6,0,1,0,.3,0,.7,0,1.1-.1q.6,0,1.2-.2c.3,0,.5,0,.8,0,.5-.1.9-.2,1.4-.3.2,0,.4,0,.6-.1.5-.1,1-.2,1.4-.3.2,0,.5-.1.7-.2.4,0,.8-.2,1.3-.3.2-.1.5-.2.7-.2.4-.2.8-.3,1.2-.4.3-.1.5-.2.8-.3.4-.1.7-.3,1.1-.4.3-.1.6-.2.9-.4.3,0,.6-.2.9-.4.3-.1.7-.3,1-.4.3-.2.5-.3.8-.4.4-.2.7-.4,1.1-.6q.3-.2.7-.3c.4-.3.8-.5,1.1-.7.2-.1.4-.3.6-.4.4-.2.8-.5,1.2-.7.2-.2.4-.3.6-.4.4-.3.7-.6,1.1-.8.2-.2.4-.4.6-.5.4-.3.7-.5,1-.8.3-.2.6-.5.9-.7.2-.2.5-.4.7-.7q1.6-1.4,3-3c.2-.2.4-.4.6-.7.3-.3.5-.5.7-.8.3-.4.6-.7.8-1,.2-.2.4-.4.5-.7.3-.3.6-.7.8-1.1.1-.2.3-.4.4-.6.3-.3.5-.7.8-1.1,0-.2.2-.4.3-.6.3-.4.5-.8.7-1.2.1-.2.3-.4.4-.6.2-.4.4-.8.5-1.2.2-.2.3-.5.4-.7.2-.4.3-.7.5-1.1.1-.2.3-.6.4-.9.1-.3.2-.6.4-.9,0-.3.2-.7.3-1,.1-.3.2-.6.3-.9q.2-.6.4-1.2c0-.2.2-.4.2-.7.1-.4.3-.8.4-1.3,0-.2,0-.4.1-.7.1-.4.2-.9.3-1.3,0-.2.1-.5.1-.7.1-.5.2-.9.3-1.4,0-.2,0-.5,0-.8.1-.4.2-.8.2-1.2,0-.4,0-.7.1-1.1,0-.3,0-.7,0-1q.1-1,.1-2.1h0v-115.9C622.6,189.9,603.5,170.8,580,170.8Z"/>
+  <g class="wvl5">
+    <text class="wvl7" transform="translate(183.8 428)"><tspan x="0" y="0">W</tspan></text>
+    <text class="wvl4" transform="translate(254.6 428)"><tspan x="0" y="0">I</tspan></text>
+    <text class="wvl10" transform="translate(274.8 428)"><tspan x="0" y="0">D</tspan></text>
+    <text class="wvl6" transform="translate(324.5 428)"><tspan x="0" y="0">E</tspan></text>
+    <text class="wvl8" transform="translate(364.5 428)"><tspan x="0" y="0">&amp;</tspan></text>
+  </g>
+  <g class="wvl5">
+    <text class="wvl3" transform="translate(408.7 428) scale(.7 1)"><tspan x="0" y="0">V</tspan></text>
+    <text class="wvl0" transform="translate(438.6 428) scale(.7 1)"><tspan x="0" y="0">E</tspan></text>
+    <text class="wvl3" transform="translate(465.8 428) scale(.7 1)"><tspan x="0" y="0">R</tspan></text>
+    <text class="wvl3" transform="translate(496.6 428) scale(.7 1)"><tspan x="0" y="0">T</tspan></text>
+    <text class="wvl3" transform="translate(521 428) scale(.7 1)"><tspan x="0" y="0">I</tspan></text>
+    <text class="wvl2" transform="translate(533.5 428) scale(.7 1)"><tspan x="0" y="0">C</tspan></text>
+    <text class="wvl3" transform="translate(565.1 428) scale(.7 1)"><tspan x="0" y="0">A</tspan></text>
+    <text class="wvl2" transform="translate(595.8 428) scale(.7 1)"><tspan x="0" y="0">L</tspan></text>
+  </g>
+  <circle class="wvl11" cx="212.3" cy="342.3" r="28.5"/>
+  <g class="wvl5">
+    <text class="wvl9" transform="translate(196.4 358.1)"><tspan x="0" y="0">R</tspan></text>
+  </g>
+  <g class="wvl5">
+    <text class="wvl7" transform="translate(183.8 428)"><tspan x="0" y="0">W</tspan></text>
+    <text class="wvl4" transform="translate(254.6 428)"><tspan x="0" y="0">I</tspan></text>
+    <text class="wvl10" transform="translate(274.8 428)"><tspan x="0" y="0">D</tspan></text>
+    <text class="wvl6" transform="translate(324.5 428)"><tspan x="0" y="0">E</tspan></text>
+    <text class="wvl8" transform="translate(364.5 428)"><tspan x="0" y="0">&amp;</tspan></text>
+  </g>
+  <g class="wvl5">
+    <text class="wvl3" transform="translate(408.7 428) scale(.7 1)"><tspan x="0" y="0">V</tspan></text>
+    <text class="wvl0" transform="translate(438.6 428) scale(.7 1)"><tspan x="0" y="0">E</tspan></text>
+    <text class="wvl3" transform="translate(465.8 428) scale(.7 1)"><tspan x="0" y="0">R</tspan></text>
+    <text class="wvl3" transform="translate(496.6 428) scale(.7 1)"><tspan x="0" y="0">T</tspan></text>
+    <text class="wvl3" transform="translate(521 428) scale(.7 1)"><tspan x="0" y="0">I</tspan></text>
+    <text class="wvl2" transform="translate(533.5 428) scale(.7 1)"><tspan x="0" y="0">C</tspan></text>
+    <text class="wvl3" transform="translate(565.1 428) scale(.7 1)"><tspan x="0" y="0">A</tspan></text>
+    <text class="wvl2" transform="translate(595.8 428) scale(.7 1)"><tspan x="0" y="0">L</tspan></text>
+  </g>
+  <circle class="wvl12" cx="212.3" cy="342.3" r="28.5"/>
+  <g class="wvl5">
+    <text class="wvl1" transform="translate(196.4 358.1)"><tspan x="0" y="0">R</tspan></text>
+  </g>
+</svg></button><div class="p-5 border-r border-current hidden md:flex items-center text-current">Menú</div><div class="p-5 border-r border-current hidden md:flex items-center text-current">Studio / 2026</div><button id="menu-close" class="p-5 flex items-center justify-end md:justify-center font-bold text-[#FAF9F6] hover:bg-[#FAF9F6] hover:text-[#000000] transition-all duration-200 focus:outline-none text-right md:text-center">Cerrar ✕</button></div>
+            
+            <div class="relative z-10 wv-menu-grid relative z-10">
+                <div class="wv-menu-links">
+                    <span id="menu-lnk-home" onclick="navegarView('home', 'top')" class="menu-link text-3xl md:text-6xl uppercase tracking-tighter flex items-center">01. Inicio <span class="arrow-indicator hidden ml-4 md:ml-8 flex items-center"><svg class="h-[1em] w-[1em] shrink-0 stroke-current text-white" fill="none" stroke-width="1" viewBox="0 0 24 24"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 18 4 12 10 6"></polyline></svg></span></span>
+                    <span id="menu-lnk-portfolio" onclick="navegarView('portfolio', '')" class="menu-link text-3xl md:text-6xl uppercase tracking-tighter flex items-center">02. Portfolio <span class="arrow-indicator hidden ml-4 md:ml-8 flex items-center"><svg class="h-[1em] w-[1em] shrink-0 stroke-current text-white" fill="none" stroke-width="1" viewBox="0 0 24 24"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 18 4 12 10 6"></polyline></svg></span></span>
+                    <span id="menu-lnk-info" onclick="navegarView('info', '')" class="menu-link text-3xl md:text-6xl uppercase tracking-tighter flex items-center">03. Studio <span class="arrow-indicator hidden ml-4 md:ml-8 flex items-center"><svg class="h-[1em] w-[1em] shrink-0 stroke-current text-white" fill="none" stroke-width="1" viewBox="0 0 24 24"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 18 4 12 10 6"></polyline></svg></span></span>
+                    <span id="menu-lnk-contact" onclick="navegarView('home', 'contact')" class="menu-link text-3xl md:text-6xl uppercase tracking-tighter flex items-center">04. Contacto <span class="arrow-indicator hidden ml-4 md:ml-8 flex items-center"><svg class="h-[1em] w-[1em] shrink-0 stroke-current text-white" fill="none" stroke-width="1" viewBox="0 0 24 24"><line x1="20" y1="12" x2="4" y2="12"></line><polyline points="10 18 4 12 10 6"></polyline></svg></span></span>
+                </div>
+                
+                <div class="wv-menu-side uppercase tracking-wildest text-xs select-none">
+                    <span class="text-[10px] block mb-1 tracking-wildest">// Conectemos</span>
+                    <a href="" id="menu-social-instagram" target="_blank" class="social-link-item hidden">Instagram ↗</a>
+                    <a href="" id="menu-social-behance" target="_blank" class="social-link-item hidden">Behance ↗</a>
+                    <a href="" id="menu-social-linkedin" target="_blank" class="social-link-item hidden">LinkedIn ↗</a>
+                    <a href="" id="menu-social-twitter" target="_blank" class="social-link-item hidden">X / Twitter ↗</a>
+                </div>
+            </div>
+            <div class="relative z-10 p-6 md:p-10 border-t border-current flex justify-between items-center uppercase tracking-wildest text-xs select-none wv-menu-footer"><span>W&V Studio © 2026</span><span class="hidden md:inline">Independent by nature.</span></div>
+        </div>
+
+        <div id="view-home" class="w-full">
+            <main class="w-full">
+                <div class="wide-container"><div id="kinetic-wrapper"><span class="word-wide" id="w-text">WIDE</span><span class="word-vertical" id="v-text">&amp;VERTICAL</span></div></div>
+                <div style="position: absolute; visibility: hidden; pointer-events: none; white-space: nowrap; top: 0; left: 0;"><span id="measure-wide-black" style="font-family: 'Montserrat'; font-size: 24vw; font-weight: 900; letter-spacing: -0.03em; text-transform: uppercase;">WIDE</span><span id="measure-total-thin" style="font-family: 'Montserrat'; font-size: 24vw; font-weight: 200; letter-spacing: -0.03em; text-transform: uppercase;">WIDE&amp;VERTICAL</span></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 border-t border-black">
+                    <div class="p-5 md:p-10 border-r flex flex-col justify-between min-h-[35vh]" style="border-color:var(--oscuro,#0866ef)"><span class="text-xs uppercase tracking-wildest">// Independent production company</span><div class="wv-intro-mark"><svg class="wv-mark" viewBox="180 167 446 207" aria-label="W&V" role="img" fill="currentColor"><path d="M579.96,170.78h0c-23.56,0-42.67,19.1-42.67,42.67v12.84l-43.11-43.11c-16.66-16.66-43.68-16.66-60.34,0h0c-16.12,16.11-16.65,41.91-1.6,58.66l-58.66-58.66c-16.66-16.66-43.68-16.66-60.34,0h0c-15.51,15.51-16.58,39.97-3.23,56.72l-56.72-56.72c-16.66-16.66-43.68-16.66-60.35,0h0c-16.66,16.67-16.66,43.68,0,60.35l115.96,115.95c16.66,16.67,43.68,16.67,60.34,0h0c15.51-15.5,16.58-39.97,3.23-56.72l56.72,56.72c16.67,16.67,43.68,16.67,60.35,0h0c16.11-16.11,16.64-41.9,1.59-58.65l58.66,58.65q.75.75,1.53,1.46c.25.22.5.43.75.65.28.24.55.48.83.71.32.26.66.52.99.77.21.17.42.34.64.5.37.28.74.53,1.11.79.2.14.39.28.59.41.38.26.77.5,1.16.75.2.12.39.25.59.37.39.23.78.45,1.17.67.22.12.44.24.66.36.37.2.74.39,1.11.58.26.12.51.25.77.38.34.16.69.31,1.03.46.31.14.61.27.91.4.31.12.62.24.93.36.35.14.7.27,1.05.4.27.1.55.19.82.28.4.13.79.26,1.19.38.24.07.49.14.73.21.43.12.86.24,1.3.35.22.05.45.1.68.15.44.11.89.21,1.35.3.23.05.46.08.7.12.44.08.89.17,1.34.23.27.04.54.07.8.1.42.06.84.11,1.26.15.36.04.72.06,1.08.09.33.02.66.05.99.07q1.06.05,2.11.05h0q1.06,0,2.12-.05c.33-.02.66-.05.99-.07.36-.03.72-.05,1.08-.09.42-.04.84-.09,1.26-.15.26-.03.53-.06.8-.1.45-.06.9-.15,1.35-.23.23-.04.46-.07.69-.12.46-.09.91-.19,1.36-.3.22-.05.45-.1.67-.15.44-.11.87-.23,1.3-.35.24-.07.49-.14.73-.21.4-.12.79-.25,1.19-.38.27-.09.55-.18.82-.28.35-.13.7-.26,1.06-.4.3-.12.61-.24.91-.36.31-.13.61-.26.92-.4.34-.15.69-.3,1.03-.46.26-.13.51-.26.77-.38.37-.19.74-.38,1.11-.58.22-.12.44-.24.66-.36.39-.22.78-.44,1.17-.67.2-.12.39-.25.59-.37.39-.25.78-.49,1.16-.75.2-.13.39-.27.59-.41.37-.26.74-.51,1.11-.79.22-.16.43-.33.64-.5.33-.25.67-.51.99-.77.28-.23.56-.48.83-.72.25-.21.5-.42.75-.64q1.56-1.42,2.98-2.99c.22-.24.43-.49.65-.74.24-.28.48-.55.71-.84.27-.32.52-.65.78-.98.16-.22.34-.43.5-.65.27-.36.53-.73.79-1.11.13-.19.27-.38.4-.58.26-.38.51-.77.75-1.16.12-.2.25-.4.37-.6.23-.38.45-.77.67-1.16.12-.22.25-.44.37-.66.2-.37.38-.75.57-1.12.13-.25.26-.51.38-.77.16-.34.31-.68.47-1.03.13-.3.27-.6.39-.91.13-.31.25-.61.37-.92.13-.35.27-.7.39-1.06.1-.27.19-.54.28-.81.13-.4.26-.8.39-1.2.07-.24.13-.48.2-.72.12-.43.24-.86.35-1.3.06-.23.11-.45.16-.68.1-.45.21-.9.29-1.35.05-.24.09-.47.13-.7.08-.45.16-.9.23-1.35.04-.26.06-.53.1-.8.05-.42.11-.83.15-1.25.03-.36.05-.72.08-1.08.02-.34.06-.67.07-1q.05-1.05.06-2.11h0v-115.86C622.64,189.88,603.53,170.78,579.96,170.78Z"/><path d="M218.44,333.74q-1.93-1.59-5.67-1.59h-6.69v12.28h6.69q3.74,0,5.67-1.61t1.94-4.55T218.44,333.74Z"/><path d="M212.31,313.81c-15.76,0-28.54,12.77-28.54,28.53s12.78,28.53,28.54,28.53,28.53-12.77,28.53-28.53S228.06,313.81,212.31,313.81ZM220.51,358.11l-6.29-9.02q-.4.05-1.19.05h-6.95v8.97h-5.72v-30.8h12.67q4.01,0,6.98,1.32t4.55,3.79,1.58,5.85-1.69,5.98-4.86,3.74l7.08,10.12H220.51Z"/></svg></div><div class="mt-8"><h1 class="text-3xl md:text-4xl font-bold tracking-tight leading-tight">Corazón de productora.<br>Alma de agencia.</h1><p class="text-base md:text-xl max-w-md font-light leading-relaxed mt-4">Somos una productora audiovisual independiente que integra pensamiento creativo, producción y postproducción.</p></div></div>
+                    <div id="portfolio-block" class="relative bg-[#1A1A1A] text-white p-5 md:p-10 flex flex-col justify-between min-h-[35vh] overflow-hidden"><video id="approach-video" class="absolute inset-0 w-full h-full object-cover" autoplay muted loop playsinline poster="https://images.unsplash.com/photo-1485846234645-a62644f84728?w=1200&q=85"><source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4"></video><div class="absolute inset-0 bg-black/40"></div><span class="relative text-xs uppercase tracking-wildest text-white">// What we do</span><div class="relative text-white font-black uppercase tracking-tighter leading-[0.95] text-4xl md:text-5xl lg:text-6xl my-5">THINK.<br>CREATE.<br>PRODUCE.<br>EVOLVE.</div><span class="relative text-xs uppercase tracking-wider text-white">Hacemos lo que hace falta.</span></div>
+                </div>
+<section id="featured-projects" class="wv-reel"><video id="wv-loop" muted autoplay loop playsinline poster="https://images.unsplash.com/photo-1485846234645-a62644f84728?w=1400&q=85" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video><button id="wv-reel-play" class="wv-reel-overlay" aria-label="Reproducir reel de prueba"><span></span><span></span><span></span><span class="wv-play"><svg viewBox="0 0 24 24" width="48" fill="none" stroke="currentColor" stroke-width="1"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="14 6 20 12 14 18"/></svg>PLAY REEL</span></button></section>
+<button class="v2-row w-full v2-link" onclick="navegarView('portfolio','')"><span class="v2-cell v2-four" style="flex-direction:row;align-items:center"><span>Ver portfolio completo</span><span>↗</span></span></button>
+<section id="home-approach" class="v2-row"><div class="v2-cell v2-two v2-dark"><span class="v2-label">// Think</span><h2 class="v2-head">Más oficio.<br>Menos ego.</h2></div><div class="v2-cell v2-two"><span class="v2-label">// Process</span><div><h2 class="v2-head" style="font-size:clamp(24px,3vw,40px)">No más.<br>No menos.</h2><p class="v2-copy mt-4">La mejor decisión de producción es la que nadie nota porque lo que se ve es exactamente lo que tenía que ser.</p></div></div></section>
+<section class="v2-row"><div class="v2-cell v2-four" style="padding-top:18px;padding-bottom:18px"><span class="v2-label">// Capabilities</span></div></section>
+<section id="home-capabilities" class="v2-row"><div class="v2-cell v2-cap"><span class="v2-label">// 01</span><div><h3>Creative</h3><p class="mt-3">Concepto, guion y desarrollo creativo para marcas y agencias.</p></div></div><div class="v2-cell v2-cap"><span class="v2-label">// 02</span><div><h3>Production</h3><p class="mt-3">Publicidad, branded content, cine y comunicación corporativa.</p></div></div><div class="v2-cell v2-cap"><span class="v2-label">// 03</span><div><h3>Post</h3><p class="mt-3">Montaje, color, sonido, VFX, animación y adaptaciones para distintos mercados y formatos.</p></div></div><div class="v2-cell v2-cap"><span class="v2-label">// 04</span><div><h3>Lab</h3><p class="mt-3">Experimentación visual, inteligencia artificial y nuevas herramientas de producción.</p></div></div></section>
+<section id="home-people" class="v2-row wv-people"><div class="v2-two wv-people-photo"><img src="https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1200&q=85" alt="Imagen provisional de producción audiovisual" loading="lazy"></div><div class="v2-cell v2-two"><span class="v2-label">// Our people</span><h2 class="v2-head">LATAM AL<br>MUNDO.</h2><p class="v2-copy">Un núcleo de profesionales y una red de talentos especializados. Desde Buenos Aires, articulamos equipos a medida para proyectos locales e internacionales.</p><button class="v2-link self-start" onclick="navegarView('info','')">Conocé el estudio ↗</button></div></section>
+<section id="home-clients" class="v2-row"><div class="v2-cell"><span class="v2-label">// Trayectoria</span><h2 class="font-bold text-2xl leading-tight">Experiencia que suma.</h2></div><div class="v2-cell"><p class="v2-copy">Trabajamos en la intersección entre publicidad, industria y comunicación corporativa. Estas son algunas de las marcas que forman parte de la trayectoria profesional de nuestro equipo.</p></div><div id="v2-logos" class="v2-logos v2-two"><div class="wv-client-slot"><span class="v2-label">LOGO 01</span></div><div class="wv-client-slot"><span class="v2-label">LOGO 02</span></div><div class="wv-client-slot"><span class="v2-label">LOGO 03</span></div><div class="wv-client-slot"><span class="v2-label">LOGO 04</span></div><div class="wv-client-slot"><span class="v2-label">LOGO 05</span></div><div class="wv-client-slot"><span class="v2-label">LOGO 06</span></div></div></section>
+
+            </main>
+            <footer id="contact" class="grid grid-cols-1 md:grid-cols-2 bg-white border-t border-black h-[40vh] overflow-hidden footer-estructura"><div class="p-5 md:p-10 border-r border-b md:border-b-0 border-black bg-[#FAF9F6] flex flex-col justify-between h-[40vh] contact-left-pane"><div><span class="text-xs uppercase tracking-wildest text-gray-500">// Hablemos</span><h2 class="text-4xl md:text-6xl font-bold uppercase tracking-tight my-8">¿Qué tenés en mente?</h2><p class="v2-copy">Pensemos juntos cómo hacerlo.</p></div></div><div class="p-6 md:p-10 bg-white h-[40vh] contact-right-pane"><form id="contactForm" class="h-full flex flex-col justify-between"><div class="space-y-4"><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-[10px] uppercase font-bold mb-1">Nombre</label><input type="text" name="nombre" class="w-full border-b border-black py-1 focus:outline-none bg-transparent text-sm" required></div><div><label class="block text-[10px] uppercase font-bold mb-1">Email</label><input type="email" name="email" class="w-full border-b border-black py-1 focus:outline-none bg-transparent text-sm" required></div></div><div><label class="block text-[10px] uppercase font-bold mb-1">Mensaje</label><textarea rows="1" name="mensaje" class="w-full border-b border-black py-1 focus:outline-none bg-transparent resize-none text-sm" required></textarea></div></div><input type="submit" value="HABLEMOS →"></form></div></footer>
+        </div>
+
+        <div id="view-portfolio" class="hidden w-full"><main class="w-full"><div class="wv-portfolio-heading"><span class="v2-label">// SELECTED WORK</span><h1>PORTFOLIO.</h1></div><div class="wv-demo-switch"><button id="demo-on" aria-pressed="false">PRUEBA DE FORMATOS</button><button id="demo-off" aria-pressed="true">CONTENIDOS CMS</button></div><div id="wv-filters" class="wv-filters"></div><section id="portfolio-grid" class="bg-[#FAF9F6] select-none min-h-[40vh] w-full"></section></main></div>
+
+        <section id="view-project" class="hidden w-full"><div id="project-detail"></div></section><div id="view-info" class="hidden w-full info-block-bg">
+<main class="w-full studio-main">
+<section class="v2-row"><div class="v2-cell v2-four v2-dark studio-hero"><span class="v2-label">// W&amp;V STUDIO</span><h1>Distintas miradas.<br>Una forma de hacer.</h1><p class="v2-copy">W&amp;V nace del recorrido de Ale, Nahuel y Joako y se construye junto a una comunidad de profesionales de toda Latinoamérica. Nos une una manera de entender la producción, la creatividad y el trabajo colectivo. Creemos que producir también es crear.</p></div></section>
+<section class="v2-row"><div class="v2-cell v2-two"><span class="v2-label">// The collective</span><h2 class="v2-head">Una estructura.<br>Múltiples geografías.</h2></div><div class="v2-cell v2-two"><p class="v2-copy">Integramos talento, experiencia y tecnología en una estructura de producción con alcance regional.</p></div></section>
+<section class="v2-row"><div class="v2-cell v2-four studio-label"><span class="v2-label">// People</span></div></section>
+<section class="v2-row studio-people" id="studio-people-live"></section>
+<section class="v2-row"><div class="v2-cell v2-two"><span class="v2-label">// How we work</span><h2 class="v2-head">Una mirada amplia.<br>Una producción precisa.</h2></div><div class="v2-cell v2-two"><p class="v2-copy">Nuestra mirada latinoamericana nos permite evaluar cada etapa de un proyecto y definir dónde y cómo desarrollarla, desde la creatividad hasta la postproducción. Aprovechamos el talento, los recursos y las capacidades de cada mercado bajo una misma dirección de producción.</p></div></section>
+<section class="v2-row"><div class="v2-cell studio-step"><span class="v2-label">// 01</span><h3>THINK</h3></div><div class="v2-cell studio-step"><span class="v2-label">// 02</span><h3>CREATE</h3></div><div class="v2-cell studio-step"><span class="v2-label">// 03</span><h3>PRODUCE</h3></div><div class="v2-cell studio-step"><span class="v2-label">// 04</span><h3>EVOLVE</h3></div></section>
+<section class="v2-row"><div class="v2-cell v2-four studio-territory"><div class="territory-images" aria-hidden="true"><img src="https://images.unsplash.com/photo-1516306580123-e6e52b1b7b5f?auto=format&fit=crop&w=1600&q=85" alt=""><img src="https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1600&q=85" alt=""></div><div class="territory-copy"><span class="v2-label">// Our territory</span><h2 class="v2-head">LATAM no es un mercado.<br>Es nuestro territorio.</h2><p class="v2-copy">Compartimos una cultura, una sensibilidad y una manera de resolver. Trabajamos desde Latinoamérica, conectando profesionales y construyendo proyectos que trascienden fronteras.</p></div></div></section>
+<section class="v2-row"><div class="v2-cell v2-two"><h2 class="v2-head">Hacemos lo que hace falta.</h2></div><button class="v2-cell v2-two v2-link" onclick="navegarView('home','contact')"><span>¿Qué tenés en mente?</span><span>↗</span></button></section>
+<div hidden><span id="dyn-info-destacado"></span><span id="dyn-info-manifiesto"></span><div id="dyn-info-logos-container"></div><div id="dyn-info-servicios-container"></div><div id="dyn-info-crew-container"></div></div>
+</main>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 bg-[#FAF9F6] text-[#1A1A1A] border-t border-black uppercase tracking-wider text-xs font-bold select-none footer-zocalo w-full">
+            <div class="p-5 border-r border-black flex items-center"><svg class="wv-mark wv-full-outline" xmlns="http://www.w3.org/2000/svg" viewBox="165 160 475 282" role="img" aria-label="Wide &amp; Vertical">
+  <!-- Generator: Adobe Illustrator 31.0.1, SVG Export Plug-In . SVG Version: 2.1.5 Build 8)  -->
+  <defs>
+    <style>
+      .wvl0 {
+        letter-spacing: 0em;
+      }
+
+      .wvl0, .wvl1, .wvl2, .wvl3, .wvl4, .wvl5, .wvl6, .wvl7, .wvl8, .wvl9, .wvl10 {
+        isolation: isolate;
+      }
+
+      .wvl0, .wvl1, .wvl2, .wvl3, .wvl9 {
+        font-family: Montserrat, sans-serif;
+      }
+
+      .wvl0, .wvl2, .wvl3, .wvl4, .wvl6, .wvl7, .wvl8, .wvl10 {
+        font-size: 61px;
+      }
+
+      .wvl1, .wvl9 {
+        font-size: 44px;
+        letter-spacing: 0em;
+      }
+
+      .wvl3 {
+        letter-spacing: 0em;
+      }
+
+      .wvl4, .wvl6, .wvl7, .wvl8, .wvl10 {
+        font-family: Montserrat, sans-serif;
+        font-weight: 700;
+      }
+
+      .wvl11, .wvl9, .wvl12 {
+        stroke: currentColor;
+        stroke-miterlimit: 10;
+      }
+
+      .wvl11, .wvl12 {
+        fill: none;
+      }
+
+      .wvl6 {
+        letter-spacing: 0em;
+      }
+
+      .wvl7 {
+        letter-spacing: 0em;
+      }
+
+      .wvl8 {
+        letter-spacing: 0em;
+      }
+
+      .wvl12 {
+        stroke-width: 3px;
+      }
+
+      .wvl10 {
+        letter-spacing: 0em;
+      }
+     .wv-full-outline text {fill:currentColor;}
+    </style>
+  </defs>
+  <path class="wvl12" d="M580,170.8H580c-23.6,0-42.7,19.1-42.7,42.6v12.9l-43.1-43.1c-16.7-16.7-43.7-16.7-60.4,0h0c-16.1,16.1-16.6,41.9-1.6,58.6l-58.6-58.6c-16.7-16.7-43.7-16.7-60.4,0h0c-15.5,15.5-16.5,39.9-3.2,56.7l-56.7-56.7c-16.7-16.7-43.7-16.7-60.4,0h0c-16.6,16.6-16.6,43.7,0,60.3l116,116c16.7,16.6,43.7,16.6,60.3,0h0c15.6-15.5,16.6-40,3.3-56.7l56.7,56.7c16.7,16.6,43.7,16.6,60.3,0h0c16.2-16.1,16.7-41.9,1.6-58.7l58.7,58.7q.7.7,1.5,1.4c.3.3.5.5.8.7.3.2.5.5.8.7.3.3.7.5,1,.8.2.1.4.3.6.5.4.2.8.5,1.1.8.2,0,.4.2.6.4.4.2.8.5,1.2.7.2.1.4.3.6.4.4.2.8.4,1.2.7q.3.1.6.3c.4.2.8.4,1.1.6.3.1.5.2.8.4.3.1.7.3,1,.4.3.2.6.3.9.4l1,.4c.3.1.7.3,1,.4.3,0,.6.2.8.3.4.1.8.2,1.2.4.3,0,.5,0,.8.2.4,0,.8.2,1.3.3.2,0,.4.1.6.2q.7.1,1.4.3c.2,0,.4,0,.7,0,.4.2.9.3,1.3.3.3,0,.6,0,.8.1q.6.1,1.3.2c.3,0,.7,0,1.1,0,.3,0,.6.1,1,.1q1,0,2.1,0h0q1,0,2.1,0c.3,0,.6,0,1,0,.3,0,.7,0,1.1-.1q.6,0,1.2-.2c.3,0,.5,0,.8,0,.5-.1.9-.2,1.4-.3.2,0,.4,0,.6-.1.5-.1,1-.2,1.4-.3.2,0,.5-.1.7-.2.4,0,.8-.2,1.3-.3.2-.1.5-.2.7-.2.4-.2.8-.3,1.2-.4.3-.1.5-.2.8-.3.4-.1.7-.3,1.1-.4.3-.1.6-.2.9-.4.3,0,.6-.2.9-.4.3-.1.7-.3,1-.4.3-.2.5-.3.8-.4.4-.2.7-.4,1.1-.6q.3-.2.7-.3c.4-.3.8-.5,1.1-.7.2-.1.4-.3.6-.4.4-.2.8-.5,1.2-.7.2-.2.4-.3.6-.4.4-.3.7-.6,1.1-.8.2-.2.4-.4.6-.5.4-.3.7-.5,1-.8.3-.2.6-.5.9-.7.2-.2.5-.4.7-.7q1.6-1.4,3-3c.2-.2.4-.4.6-.7.3-.3.5-.5.7-.8.3-.4.6-.7.8-1,.2-.2.4-.4.5-.7.3-.3.6-.7.8-1.1.1-.2.3-.4.4-.6.3-.3.5-.7.8-1.1,0-.2.2-.4.3-.6.3-.4.5-.8.7-1.2.1-.2.3-.4.4-.6.2-.4.4-.8.5-1.2.2-.2.3-.5.4-.7.2-.4.3-.7.5-1.1.1-.2.3-.6.4-.9.1-.3.2-.6.4-.9,0-.3.2-.7.3-1,.1-.3.2-.6.3-.9q.2-.6.4-1.2c0-.2.2-.4.2-.7.1-.4.3-.8.4-1.3,0-.2,0-.4.1-.7.1-.4.2-.9.3-1.3,0-.2.1-.5.1-.7.1-.5.2-.9.3-1.4,0-.2,0-.5,0-.8.1-.4.2-.8.2-1.2,0-.4,0-.7.1-1.1,0-.3,0-.7,0-1q.1-1,.1-2.1h0v-115.9C622.6,189.9,603.5,170.8,580,170.8Z"/>
+  <g class="wvl5">
+    <text class="wvl7" transform="translate(183.8 428)"><tspan x="0" y="0">W</tspan></text>
+    <text class="wvl4" transform="translate(254.6 428)"><tspan x="0" y="0">I</tspan></text>
+    <text class="wvl10" transform="translate(274.8 428)"><tspan x="0" y="0">D</tspan></text>
+    <text class="wvl6" transform="translate(324.5 428)"><tspan x="0" y="0">E</tspan></text>
+    <text class="wvl8" transform="translate(364.5 428)"><tspan x="0" y="0">&amp;</tspan></text>
+  </g>
+  <g class="wvl5">
+    <text class="wvl3" transform="translate(408.7 428) scale(.7 1)"><tspan x="0" y="0">V</tspan></text>
+    <text class="wvl0" transform="translate(438.6 428) scale(.7 1)"><tspan x="0" y="0">E</tspan></text>
+    <text class="wvl3" transform="translate(465.8 428) scale(.7 1)"><tspan x="0" y="0">R</tspan></text>
+    <text class="wvl3" transform="translate(496.6 428) scale(.7 1)"><tspan x="0" y="0">T</tspan></text>
+    <text class="wvl3" transform="translate(521 428) scale(.7 1)"><tspan x="0" y="0">I</tspan></text>
+    <text class="wvl2" transform="translate(533.5 428) scale(.7 1)"><tspan x="0" y="0">C</tspan></text>
+    <text class="wvl3" transform="translate(565.1 428) scale(.7 1)"><tspan x="0" y="0">A</tspan></text>
+    <text class="wvl2" transform="translate(595.8 428) scale(.7 1)"><tspan x="0" y="0">L</tspan></text>
+  </g>
+  <circle class="wvl11" cx="212.3" cy="342.3" r="28.5"/>
+  <g class="wvl5">
+    <text class="wvl9" transform="translate(196.4 358.1)"><tspan x="0" y="0">R</tspan></text>
+  </g>
+  <g class="wvl5">
+    <text class="wvl7" transform="translate(183.8 428)"><tspan x="0" y="0">W</tspan></text>
+    <text class="wvl4" transform="translate(254.6 428)"><tspan x="0" y="0">I</tspan></text>
+    <text class="wvl10" transform="translate(274.8 428)"><tspan x="0" y="0">D</tspan></text>
+    <text class="wvl6" transform="translate(324.5 428)"><tspan x="0" y="0">E</tspan></text>
+    <text class="wvl8" transform="translate(364.5 428)"><tspan x="0" y="0">&amp;</tspan></text>
+  </g>
+  <g class="wvl5">
+    <text class="wvl3" transform="translate(408.7 428) scale(.7 1)"><tspan x="0" y="0">V</tspan></text>
+    <text class="wvl0" transform="translate(438.6 428) scale(.7 1)"><tspan x="0" y="0">E</tspan></text>
+    <text class="wvl3" transform="translate(465.8 428) scale(.7 1)"><tspan x="0" y="0">R</tspan></text>
+    <text class="wvl3" transform="translate(496.6 428) scale(.7 1)"><tspan x="0" y="0">T</tspan></text>
+    <text class="wvl3" transform="translate(521 428) scale(.7 1)"><tspan x="0" y="0">I</tspan></text>
+    <text class="wvl2" transform="translate(533.5 428) scale(.7 1)"><tspan x="0" y="0">C</tspan></text>
+    <text class="wvl3" transform="translate(565.1 428) scale(.7 1)"><tspan x="0" y="0">A</tspan></text>
+    <text class="wvl2" transform="translate(595.8 428) scale(.7 1)"><tspan x="0" y="0">L</tspan></text>
+  </g>
+  <circle class="wvl12" cx="212.3" cy="342.3" r="28.5"/>
+  <g class="wvl5">
+    <text class="wvl1" transform="translate(196.4 358.1)"><tspan x="0" y="0">R</tspan></text>
+  </g>
+</svg><span class="wv-copyright">© 2026</span></div><span onclick="navegarView('home', 'top')" class="p-5 border-r border-black hidden md:flex items-center hover:bg-black hover:text-white transition-all duration-200 cursor-pointer">01. INICIO</span><span onclick="navegarView('portfolio', '')" class="p-5 border-r border-black hidden md:flex items-center hover:bg-black hover:text-white transition-all duration-200 cursor-pointer">02. PORTFOLIO</span><span onclick="navegarView('home', 'contact')" class="p-5 flex items-center justify-end md:justify-center hover:bg-black hover:text-white transition-all duration-200 w-full h-full text-right md:text-center cursor-pointer">03. CONTACTO ↓</span>
+        </div>
+    </div>
+
+    <div id="lightbox-modal" class="fixed inset-0 bg-black/60 z-[200] hidden flex items-center justify-center p-4 md:p-10 select-none"><button id="lightbox-close" class="absolute top-5 right-5 text-[#FAF9F6] text-3xl font-light hover:text-zinc-400 focus:outline-none z-[210] cursor-pointer">✕</button><button id="lightbox-prev" class="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 text-[#FAF9F6] hover:text-zinc-400 focus:outline-none z-[210] cursor-pointer p-4"><svg class="w-8 h-8 stroke-current" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><polyline points="15 18 9 12 15 6"/></svg></button><button id="lightbox-next" class="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 text-[#FAF9F6] hover:text-zinc-400 focus:outline-none z-[210] cursor-pointer p-4"><svg class="w-8 h-8 stroke-current" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><polyline points="9 18 15 12 9 6"/></svg></button><div id="lightbox-content" class="w-full h-full flex items-center justify-center overflow-hidden pointer-events-auto"></div></div>
+
+    <script>
+        const API_BASE = "https://wv-studio-api.onrender.com";
+
+        let VISTA_ACTUAL_INDICATOR = 'home';
+
+        // =========================================================================
+        // 🎨 MOTOR CROMÁTICO
+        // =========================================================================
+        async function aplicarPaletaDinamicaYRedes() {
+            try {
+                const resColors = await fetch(`${API_BASE}/api/colores`);
+                const paletas = await resColors.json();
+                if(paletas && paletas.length > 0) {
+                    let index = parseInt(localStorage.getItem('wv_palette_idx') || '0', 10);
+                    const palette = paletas[index % paletas.length];
+                    localStorage.setItem('wv_palette_idx', index + 1);
+                    
+                    const style = document.createElement('style');
+                    style.innerHTML = `
+                        :root { --claro: ${palette.claro}; --oscuro: ${palette.oscuro}; }
+                        body { background-color: var(--claro) !important; color: var(--oscuro) !important; }
+                        
+                        .main-site-wrapper { border-color: var(--oscuro) !important; background-color: var(--claro) !important; }
+                        header, .footer-zocalo, .footer-estructura > div, .home-text-card, .portfolio-text-card, .info-block-bg > main > div { background-color: var(--claro) !important; border-color: var(--oscuro) !important; color: var(--oscuro) !important; }
+                        header *, .footer-zocalo *, .home-text-card *, .portfolio-text-card * { border-color: var(--oscuro) !important; color: var(--oscuro) !important; }
+                        header button:hover, header a:hover, .footer-zocalo span:hover, .footer-zocalo a:hover { background-color: var(--oscuro) !important; color: var(--claro) !important; }
+                        
+                        #full-screen-menu, #portfolio-block { background-color: var(--oscuro) !important; color: var(--claro) !important; border-color: var(--oscuro) !important; }
+                        #full-screen-menu * { border-color: var(--claro) !important; }
+                        #full-screen-menu .menu-internal-header { background-color: var(--oscuro) !important; border-color: var(--claro) !important; }
+                        #full-screen-menu button#menu-close:hover { background-color: var(--claro) !important; color: var(--oscuro) !important; }
+                        
+                        .marquee-track div { color: var(--claro) !important; opacity: 0.03 !important; }
+                        .wide-container { background-color: var(--oscuro) !important; }
+                        .word-wide, .word-vertical { color: var(--claro) !important; }
+                        
+                        #contactForm input, #contactForm textarea { border-color: var(--oscuro) !important; color: var(--oscuro) !important; }
+                        #contactForm input[type="submit"] { background-color: var(--oscuro) !important; color: var(--claro) !important; border: none; padding: 14px; text-transform: uppercase; font-size: 13px; font-weight: bold; width:100%; cursor: pointer; transition: opacity 0.2s; }
+                        
+                        .info-block-bg, .info-block-bg div { border-color: var(--oscuro) !important; }
+                        .info-team-frame { background-color: var(--claro) !important; color: var(--oscuro) !important; transition: all 0.4s; }
+                        .info-team-frame:hover { background-color: var(--oscuro) !important; color: var(--claro) !important; }
+                        .info-team-frame:hover * { color: var(--claro) !important; }
+                        .info-clients-grid img { grayscale: 100% !important; mix-blend-mode: luminosity !important; opacity: 0.6; transition: all 0.3s; }
+                        .info-clients-grid div:hover img { grayscale: 0% !important; mix-blend-mode: normal !important; opacity: 1; transform: scale(1.05); }
+                        
+                        .home-media-row, .portfolio-media-card { border-color: var(--oscuro) !important; }
+                        .home-media-row > div, .portfolio-media-card > div { border-color: var(--oscuro) !important; }
+                        .home-media-row:hover .home-text-card, .portfolio-media-card:hover .portfolio-text-card { background-color: var(--oscuro) !important; color: var(--claro) !important; }
+                        .home-media-row:hover .home-text-card *, .portfolio-media-card:hover .portfolio-text-card * { color: var(--claro) !important; }
+                        
+                        .ascii-gutter-panel { background-color: var(--claro) !important; }
+                        pre.ascii-gutter-panel { color: var(--oscuro) !important; }
+                        
+                        .social-link-item { color: var(--claro) !important; font-weight: 500; }
+                    `;
+                    document.head.appendChild(style);
+                }
+
+            } catch(e) { console.error("Paleta:", e); }
+            try {
+                const resRedes = await fetch(`${API_BASE}/api/redes`);
+                if (!resRedes.ok) throw new Error(`Redes HTTP ${resRedes.status}`);
+                const redes = await resRedes.json();
+                for (const key of ['instagram','behance','linkedin','twitter']) {
+                    const link = document.getElementById('menu-social-'+key);
+                    const raw = typeof redes[key] === 'string' ? redes[key].trim() : '';
+                    link.classList.add('hidden'); link.removeAttribute('href');
+                    if (!raw) continue;
+                    try {
+                        const url = new URL(raw.includes('://') ? raw : 'https://'+raw);
+                        if (!['https:','http:'].includes(url.protocol)) continue;
+                        link.href = url.href; link.rel = 'noopener noreferrer';
+                        link.classList.remove('hidden');
+                    } catch(e) { console.warn('URL de red inválida:',key); }
+                }
+            } catch(e) { console.error(e); }
+        }
+        aplicarPaletaDinamicaYRedes();
+
+        // =========================================================================
+        // 🎛️ SPA ENGINE (Localizador Vectorial de Flecha Delgada)
+        // =========================================================================
+        let ARCHIVO_DESTACADOS = []; let ARCHIVO_PORTFOLIO = []; let POOL_LOGOS = [];
+
+        function actualizarFlechaMenu(viewId) {
+            document.querySelectorAll('.arrow-indicator').forEach(el => el.classList.add('hidden'));
+            const targetArrow = document.querySelector(`#menu-lnk-${viewId} .arrow-indicator`);
+            if (targetArrow) targetArrow.classList.remove('hidden');
+        }
+
+        function navegarView(viewName, elementId) {
+            cerrarMenu();
+            document.getElementById('view-project').classList.add('hidden'); document.getElementById('project-detail').replaceChildren();
+            document.getElementById('view-home').classList.add('hidden');
+            document.getElementById('view-portfolio').classList.add('hidden');
+            document.getElementById('view-info').classList.add('hidden');
+            
+            VISTA_ACTUAL_INDICATOR = (viewName === 'home' && elementId === 'contact') ? 'contact' : viewName;
+
+            if (viewName === 'home') {
+                document.getElementById('view-home').classList.remove('hidden');
+                setTimeout(recalcularEscalas, 10);
+                if (elementId === 'top') window.scrollTo({ top: 0, behavior: 'smooth' });
+                else if (elementId) setTimeout(() => { document.getElementById(elementId)?.scrollIntoView({ behavior: 'smooth' }); }, 40);
+            } else {
+                document.getElementById(`view-${viewName}`).classList.remove('hidden');
+                window.scrollTo({ top: 0 });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.location.pathname.includes('portfolio.html')) {
+                document.getElementById('view-home').classList.add('hidden');
+                document.getElementById('view-portfolio').classList.remove('hidden');
+                VISTA_ACTUAL_INDICATOR = 'portfolio';
+            }
+        });
+
+        let cmsProjectStatus='loading';
+        async function readCMS(route){const r=await fetch(`${API_BASE}/api/${route}`,{signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
+        async function cargarContenidosDesdeBackend(){
+          await Promise.allSettled([
+            (async()=>{try{const data=await readCMS('proyectos');if(!Array.isArray(data))throw Error('Formato inválido');const rows=data.filter(p=>p&&typeof p==='object');ARCHIVO_DESTACADOS=rows.filter(p=>p.seccion==='destacados').slice(0,3);ARCHIVO_PORTFOLIO=rows.filter(p=>p.seccion==='portfolio');cmsProjectStatus='ready';if(ARCHIVO_DESTACADOS.length)renderizarDestacados();}catch(e){cmsProjectStatus='error';console.warn('CMS proyectos',e);}finally{renderizarPortfolio();}})(),
+            (async()=>{try{const info=await readCMS('info');if(!info||typeof info!=='object')throw Error('Formato inválido');renderStudioPeople(Array.isArray(info.crew)?info.crew.filter(c=>c&&c.visible!==false):[]);POOL_LOGOS=(Array.isArray(info.logos)?info.logos:[]).filter(l=>typeof l==='string'&&l.trim()).map(l=>({src:l.trim(),alt:'Cliente'}));renderHomeLogos(POOL_LOGOS);}catch(e){console.warn('CMS info',e);}})()
+          ]);
+        }
+
+        function toggleBio(id) {
+            const t = document.getElementById(id);
+            if (t.style.maxHeight === '0px' || !t.style.maxHeight) { t.style.maxHeight = '300px'; t.classList.add('mt-4'); } 
+            else { t.style.maxHeight = '0px'; setTimeout(() => { t.classList.remove('mt-4'); }, 500); }
+        }
+
+        function renderizarDestacados() {
+ const p=ARCHIVO_DESTACADOS.find(p=>p.tipo==='video' && p.previewSrc); if(p){ const v=document.getElementById('wv-loop'); v.src=new URL(p.previewSrc.trim(),'https://wv-studio.web.app/').href; v.play().catch(()=>{}); }
+ }
+        let wvFilter='ALL';
+        let formatDemo=false, formatEntries=[];
+        const demoPhotos=['1485846234645-a62644f84728','1516306580123-e6e52b1b7b5f','1500530855697-b586d89ba3ee','1529139574466-a303027c1d8b','1542291026-7eec264c27ff','1497250681960-ef046c08a56e','1516035069371-29a1b244cc32','1470770841072-f978cf4d019e','1506794778202-cbf6066831db','1495474472287-4d71bcdd2085'];
+        const demos=[['Industrial / film','16:9','FILM',3],['Fashion / vertical','9:16','FILM',1],['Product / vertical','9:16','FILM',1],['Lifestyle / vertical','9:16','FILM',1],['Product / social','4:5','SOCIAL',2],['Botanical / social','4:5','SOCIAL',2],['Studio / still','4:3','PHOTOGRAPHY',2],['Landscape / still','3:2','PHOTOGRAPHY',2],['Portrait / still','3:4','PHOTOGRAPHY',1],['Still life / square','1:1','PHOTOGRAPHY',1]].map(([titulo,ratio,tag,span],i)=>{const [w,h]=ratio.split(':').map(Number);const url='https://images.unsplash.com/photo-'+demoPhotos[i]+'?auto=format&fit=crop&w='+Math.round(1000*w/h)+'&h=1000&q=80';return {titulo,ratio,tag,span,tipo:'foto',previewSrc:url,lightboxSrc:'https://images.unsplash.com/photo-'+demoPhotos[i]+'?auto=format&w=1600&q=85'}});
+        function renderizarPortfolio(){
+          const grid=document.getElementById('portfolio-grid'),filters=document.getElementById('wv-filters');
+          const source=formatDemo?demos:ARCHIVO_PORTFOLIO;const tags=[...new Set(source.map(p=>String(p.tag||'OTHER').trim()))];
+          filters.replaceChildren();['ALL',...tags].forEach(tag=>{const b=document.createElement('button');b.textContent=tag;b.setAttribute('aria-pressed',String(wvFilter===tag));b.onclick=()=>{wvFilter=tag;renderizarPortfolio()};filters.append(b)});
+          formatEntries=source.filter(p=>wvFilter==='ALL'||String(p.tag||'OTHER').trim()===wvFilter);grid.replaceChildren();let row,used=0,lastRatio='';
+          function fill(){if(!row||used===4)return;const note=document.createElement('div');note.className='wv-format-note';note.style.gridColumn='span '+(4-used);note.style.setProperty('--mobile-span',Math.min(2,4-used));note.innerHTML='<span>// '+lastRatio+'</span><strong>WIDE &amp; VERTICAL.</strong>';row.append(note);used=4;}
+          formatEntries.forEach((p,i)=>{const ratio=/^\d+:\d+$/.test(p.ratio)?p.ratio:'16:9';const span=p.span|| (ratio==='9:16'?1:ratio==='4:5'||ratio==='1:1'?2:3);if(!row||used+span>4||used===4){fill();row=document.createElement('div');row.className='wv-format-row';grid.append(row);used=0;}const card=document.createElement('button');card.className='wv-format-card';card.style.gridColumn='span '+span;card.style.setProperty('--mobile-span',Math.min(2,span));card.style.setProperty('--ratio',ratio.replace(':','/'));const media=document.createElement('div');media.className='wv-work-media';if(p.previewSrc){const el=document.createElement(p.tipo==='video'?'video':'img');el.src=new URL(p.previewSrc,'https://wv-studio.web.app/').href;if(el.tagName==='VIDEO'){el.muted=true;el.loop=true;el.playsInline=true;card.onmouseenter=()=>el.play().catch(()=>{});card.onmouseleave=()=>el.pause();}else{el.alt=p.titulo||'';el.loading='lazy';}media.append(el);}const copy=document.createElement('div');copy.className='wv-work-copy';for(const [tag,txt] of [['span',(p.tag||'WORK')+' / '+ratio],['h3',p.titulo||'Proyecto'],['span',formatDemo?'IMAGEN DE PRUEBA ↗':'Ver proyecto ↗']]){const el=document.createElement(tag);el.textContent=txt;copy.append(el)}card.append(media,copy);card.onclick=()=>openProject(formatEntries,i);row.append(card);used+=span;lastRatio=ratio;});fill();if(!formatEntries.length){const msg=document.createElement('div');msg.className='v2-cell';msg.textContent=cmsProjectStatus==='loading'?'Cargando proyectos del CMS…':cmsProjectStatus==='error'?'No se pudo conectar al CMS. Podés reintentar o usar PRUEBA DE FORMATOS.':'No hay proyectos publicados en esta sección.';grid.append(msg);if(cmsProjectStatus==='error'){const retry=document.createElement('button');retry.textContent='REINTENTAR ↗';retry.onclick=()=>{cmsProjectStatus='loading';renderizarPortfolio();cargarContenidosDesdeBackend()};msg.append(retry);}};
+        }
+        for(const [id,value] of [['demo-on',true],['demo-off',false]])document.getElementById(id).onclick=()=>{formatDemo=value;wvFilter='ALL';document.getElementById('demo-on').setAttribute('aria-pressed',String(value));document.getElementById('demo-off').setAttribute('aria-pressed',String(!value));renderizarPortfolio()};
+
+        // ROTADOR LOGOS
+        let logosActivosEnGrilla = [0, 1, 2, 3, 4, 5];
+        function ejecutarRotacionAleatoriaDeLogo() {
+            if (document.getElementById('view-info').classList.contains('hidden') || POOL_LOGOS.length <= 6) return;
+            const slot = Math.floor(Math.random() * 6); const imgTarget = document.getElementById(`client-img-${slot}`); if (!imgTarget) return;
+            const disponibles = POOL_LOGOS.map((_, idx) => idx).filter(idx => !logosActivosEnGrilla.includes(idx)); if (disponibles.length === 0) return;
+            const nuevoIndice = disponibles[Math.floor(Math.random() * disponibles.length)];
+            imgTarget.style.opacity = '0';
+            setTimeout(() => { logosActivosEnGrilla[slot] = nuevoIndice; imgTarget.src = POOL_LOGOS[nuevoIndice].src; imgTarget.style.opacity = ''; }, 400);
+        }
+        setInterval(ejecutarRotacionAleatoriaDeLogo, 2500);
+
+        cargarContenidosDesdeBackend();
+
+        // --- CONTROL DEL MENÚ ---
+        const menuOpenBtn = document.getElementById('menu-open'), menuCloseBtn = document.getElementById('menu-close'), fullScreenMenu = document.getElementById('full-screen-menu');
+        menuOpenBtn.addEventListener('click', () => { 
+            actualizarFlechaMenu(VISTA_ACTUAL_INDICATOR);
+            fullScreenMenu.classList.remove('translate-y-[-100%]'); 
+            fullScreenMenu.classList.add('translate-y-0'); 
+            document.body.classList.add('overflow-hidden'); 
+        });
+        function cerrarMenu() { fullScreenMenu.classList.remove('translate-y-0'); fullScreenMenu.classList.add('translate-y-[-100%]'); document.body.classList.remove('overflow-hidden'); }
+        menuCloseBtn.addEventListener('click', cerrarMenu);
+
+        // --- MOTOR KINETIC ---
+        const wrapper = document.getElementById('kinetic-wrapper'), measureBlack = document.getElementById('measure-wide-black'), measureLight = document.getElementById('measure-total-thin');
+        function recalcularEscalas() { const container=document.querySelector('.wide-container'); if(!container||!wrapper||!container.clientWidth)return; const clone=wrapper.cloneNode(true); clone.removeAttribute('id'); clone.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id')); Object.assign(clone.style,{position:'absolute',visibility:'hidden',pointerEvents:'none',transform:'none',transition:'none',width:'max-content',fontWeight:'900'}); container.appendChild(clone); const wide=clone.children[0].getBoundingClientRect().width; clone.style.fontWeight='200'; const total=clone.getBoundingClientRect().width; clone.remove(); if(wide)wrapper.style.setProperty('--scale-reposo',container.clientWidth/wide); if(total)wrapper.style.setProperty('--scale-hover',container.clientWidth/total); }
+        document.fonts.ready.then(recalcularEscalas); window.addEventListener('resize', recalcularEscalas);
+
+        // --- LIGHTBOX ENGINE ---
+        const lightbox = document.getElementById('lightbox-modal'), lightboxContent = document.getElementById('lightbox-content'), lightboxClose = document.getElementById('lightbox-close'), lightboxNext = document.getElementById('lightbox-next'), lightboxPrev = document.getElementById('lightbox-prev');
+        let lightboxArray = []; let lightboxIndex = 0;
+        function abrirLightboxConContexto(arrayTarget, indexTarget) { lightboxArray = arrayTarget; lightboxIndex = indexTarget; actualizarLightbox(); lightbox.classList.remove('hidden'); document.body.classList.add('overflow-hidden'); }
+        
+        function actualizarLightbox() {
+            const proy = lightboxArray[lightboxIndex]; lightboxContent.innerHTML = ''; if (!proy) return;
+            if (proy.tipo === 'video') {
+                let srcUrl = proy.lightboxSrc.trim();
+                if (srcUrl.includes('youtube.com') || srcUrl.includes('shorts') || srcUrl.includes('youtu.be') || srcUrl.includes('vimeo.com')) {
+                    if (srcUrl.includes('youtube.com/shorts/')) srcUrl = `https://www.youtube.com/embed/${srcUrl.split('shorts/')[1].split('?')[0]}?autoplay=1`;
+                    else if (srcUrl.includes('youtube.com/watch?v=')) srcUrl = `https://www.youtube.com/embed/${srcUrl.split('v=')[1].split('&')[0]}?autoplay=1`;
+                    else if (srcUrl.includes('youtu.be/')) srcUrl = `https://www.youtube.com/embed/${srcUrl.split('youtu.be/')[1].split('?')[0]}?autoplay=1`;
+                    // 🔥 PARSEO ADAPTATIVO PARA VIMEO NATIVO
+                    else if (srcUrl.includes('vimeo.com')) {
+                        const vimeoId = srcUrl.split('/').pop().split('?')[0];
+                        srcUrl = `https://player.vimeo.com/video/${vimeoId}?autoplay=1&color=ffffff`;
+                    }
+                    let iframeClass = proy.ratio === "4:5" ? "h-[80vh] aspect-[4/5]" : proy.ratio === "9:16" ? "h-[80vh] aspect-[9/16]" : "w-[80vw] aspect-video max-h-[80vh]";
+                    lightboxContent.innerHTML = `<iframe src="${srcUrl}" class="${iframeClass}" frameborder="0" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+                } else { lightboxContent.innerHTML = `<video class="w-full h-auto max-h-[75vh]" controls autoplay src="${srcUrl}"></video>`; }
+            } else { lightboxContent.innerHTML = `<img class="w-full h-auto max-h-[75vh]" src="${proy.lightboxSrc.trim()}"/>`; }
+        }
+        document.getElementById('featured-projects').addEventListener('click', (e) => { const card = e.target.closest('.project-media-card'); if (card) abrirLightboxConContexto(ARCHIVO_DESTACADOS, parseInt(card.getAttribute('data-index'), 10)); });
+        document.getElementById('portfolio-grid').addEventListener('click', (e) => { const card = e.target.closest('.portfolio-media-card'); if (card && card.hasAttribute('data-index')) abrirLightboxConContexto(ARCHIVO_PORTFOLIO, parseInt(card.getAttribute('data-index'), 10)); });
+        function cerrarLightbox() { lightbox.classList.add('hidden'); lightboxContent.innerHTML = ''; if (!fullScreenMenu.classList.contains('translate-y-0')) document.body.classList.remove('overflow-hidden'); }
+        lightboxNext.addEventListener('click', (e) => { e.stopPropagation(); lightboxIndex = (lightboxIndex + 1) % lightboxArray.length; actualizarLightbox(); });
+        lightboxPrev.addEventListener('click', (e) => { e.stopPropagation(); lightboxIndex = (lightboxIndex - 1 + lightboxArray.length) % lightboxArray.length; actualizarLightbox(); });
+        lightboxClose.addEventListener('click', cerrarLightbox); lightbox.addEventListener('click', (e) => { if (e.target === lightbox) cerrarLightbox(); });
+
+        // --- MANIFIESTO LOOP HOVER ---
+
+        
+        // --- ASCII GUTTER ENGINE ---
+        const asciiGutterStreams = document.querySelectorAll('.ascii-gutter-panel');
+        function renderProceduralASCII() {
+            if (window.innerWidth < 1200) return; let cols = Math.max(4, Math.floor(((window.innerWidth - 1200) / 2) / 13)), rows = Math.ceil(window.innerHeight / 11) + 5, str = ""; animationFrameCount += 0.03;
+            for (let y = 0; y < rows; y++) { for (let x = 0; x < cols; x++) { str += asciiSymbols[Math.floor(Math.abs((Math.sin(x * 0.15 + animationFrameCount) + Math.cos(y * 0.15 + animationFrameCount)) * 3.5)) % asciiSymbols.length] + " "; } str += "\n"; }
+            asciiGutterStreams.forEach(stream => { stream.textContent = str; });
+        }
+        let animationFrameCount = 0; const asciiSymbols = ["W", "&", "V", "$", "#", "[", "]"]; setInterval(renderProceduralASCII, 50);
+
+        document.getElementById('contactForm').addEventListener('submit', async (e) => {
+            e.preventDefault(); alert('Vista de prueba: no se envían mensajes.');
+        });
+    document.getElementById('wv-reel-play').addEventListener('click',()=>{const v=document.getElementById('wv-loop');abrirLightboxConContexto([{tipo:'video',ratio:'16:9',lightboxSrc:v.src}],0);});
+</script>
+<script>window.addEventListener("load",()=>{navegarView("home","");recalcularEscalas();});</script><script>function renderStudioPeople(crew){const root=document.getElementById('studio-people-live');if(!root)return;root.replaceChildren();const rows=Array.isArray(crew)&&crew.length?crew:[{nombre:'Ale'},{nombre:'Nahuel'},{nombre:'Joako'}];for(const c of rows){const cell=document.createElement('div');cell.className='v2-cell studio-person';const btn=document.createElement('button');btn.type='button';btn.className='person-trigger';btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Ver perfil de '+(c.nombre||''));if(c.foto){const img=document.createElement('img');img.src=new URL(c.foto.trim(),'https://wv-studio.web.app/').href;img.alt=c.nombre||'';btn.append(img)}else{btn.textContent='Retrato pendiente'}const bio=document.createElement('span');bio.className='person-bio';bio.textContent=c.bio||'Biografía pendiente de edición en el CMS.';btn.append(bio);btn.onclick=()=>btn.setAttribute('aria-expanded',String(btn.getAttribute('aria-expanded')!=='true'));const meta=document.createElement('div');meta.className='person-meta';const h=document.createElement('h3');h.textContent=c.nombre||'';const role=document.createElement('span');role.className='v2-label';role.textContent=c.cargo||'Cargo pendiente';meta.append(h,role);cell.append(btn,meta);root.append(cell)}const community=document.createElement('div');community.className='v2-cell v2-dark studio-community';community.style.setProperty('--community-span',4-(rows.length%4));community.style.setProperty('--community-span-mobile',2-(rows.length%2));community.innerHTML='<span class="v2-label">// W&amp;V Community</span><h3 class="studio-small-head">Una comunidad de profesionales.</h3>';root.append(community)}renderStudioPeople([]);</script><script>let homeLogoTimers=[];function renderHomeLogos(pool){homeLogoTimers.forEach(clearTimeout);homeLogoTimers=[];const slots=[...document.querySelectorAll('.wv-client-slot')];const active=slots.map((_,i)=>i<pool.length?i:-1);function paint(slot,i){if(i<0)return;const url=new URL(pool[i].src,'https://wv-studio.web.app/').href;const img=document.createElement('img');img.src=url;img.alt=pool[i].alt||'Cliente';const mask=document.createElement('span');mask.className='wv-client-mask';mask.style.maskImage='url('+JSON.stringify(url)+')';slot.replaceChildren(mask,img);slot.tabIndex=0;}slots.forEach((slot,i)=>{paint(slot,active[i]);function tick(){if(!slot.matches(':hover,:focus-within')&&!document.hidden&&pool.length>slots.length){const options=pool.map((_,j)=>j).filter(j=>!active.includes(j));if(options.length){const next=options[Math.floor(Math.random()*options.length)];active[i]=next;slot.classList.add('is-changing');setTimeout(()=>{paint(slot,next);slot.classList.remove('is-changing')},450)}}homeLogoTimers[i]=setTimeout(tick,3500+Math.random()*3500)}if(pool.length>slots.length)homeLogoTimers[i]=setTimeout(tick,2000+i*700)});}</script><script>renderizarPortfolio();</script><script>
+function openProject(entries,index){abrirLightboxConContexto(entries,index);}
+const pv=document.createElement('dialog');pv.id='project-viewer';pv.innerHTML=`<header class="pv-top"><span>W&amp;V ® / SELECTED WORK</span><button data-close>CERRAR ×</button></header><div class="pv-body"><div class="pv-stage"></div><aside class="pv-info" hidden></aside></div><footer class="pv-bottom"><button data-prev aria-label="Anterior">←</button><span class="pv-title"></span><button data-info aria-expanded="false">+ INFO</button><button data-full>⛶</button><button data-next aria-label="Siguiente">→</button></footer>`;document.body.append(pv);
+let pvEntries=[],pvIndex=0,pvFocus,pvScroll=0;const stage=pv.querySelector('.pv-stage'), panel=pv.querySelector('.pv-info'), infoButton=pv.querySelector('[data-info]');
+function fitViewer(){const el=stage.firstElementChild;if(!el)return;const r=Number(el.dataset.ratio)||16/9;const w=Math.max(0,Math.min(stage.clientWidth,stage.clientHeight*r));el.style.width=w+'px';el.style.height=w/r+'px';}
+new ResizeObserver(fitViewer).observe(stage);
+function paintViewer(){const p=pvEntries[pvIndex];if(!p)return;stage.replaceChildren();panel.replaceChildren();const ratio=/^\d+:\d+$/.test(p.ratio)?p.ratio:'16:9';const [w,h]=ratio.split(':').map(Number);pv.querySelector('.pv-title').textContent=(p.titulo||'Showreel')+' / '+ratio+' · '+(pvIndex+1)+' / '+pvEntries.length;let el;try{let u=new URL(p.lightboxSrc||p.previewSrc,'https://wv-studio.web.app/');if(!['http:','https:'].includes(u.protocol))throw Error();if(p.tipo==='video'){let id;if(u.hostname==='vimeo.com'||u.hostname==='player.vimeo.com'){id=u.pathname.split('/').filter(Boolean).pop();if(/^\d+$/.test(id))u=new URL('https://player.vimeo.com/video/'+id+'?autoplay=1');}else if(['youtube.com','www.youtube.com','youtu.be'].includes(u.hostname)){id=u.searchParams.get('v')||u.pathname.split('/').pop();if(/^[\w-]{11}$/.test(id))u=new URL('https://www.youtube.com/embed/'+id+'?autoplay=1');}if(u.hostname==='player.vimeo.com'||u.pathname.startsWith('/embed/')){el=document.createElement('iframe');el.allow='autoplay; fullscreen';el.allowFullscreen=true;el.title=p.titulo||'Video';}else{el=document.createElement('video');el.controls=true;el.autoplay=true;el.playsInline=true;}}else{el=document.createElement('img');el.alt=p.titulo||'';}el.src=u.href;el.dataset.ratio=w/h;stage.append(el);}catch{stage.textContent='Material no disponible';}for(const [label,value] of [['PROYECTO',p.titulo],['DESCRIPCIÓN',p.descripcion],['CLIENTE',p.cliente],['AGENCIA',p.agencia],['CRÉDITOS',p.creditos]]){if(!value)continue;const h=document.createElement('h3'),t=document.createElement('p');h.textContent=label;t.textContent=String(value);panel.append(h,t);}if(!panel.children.length)panel.textContent='Información no disponible.';fitViewer();}
+abrirLightboxConContexto=function(entries,index){if(!entries[index])return;pvEntries=entries;pvIndex=index;pvFocus=document.activeElement;pvScroll=window.scrollY;panel.hidden=true;infoButton.textContent='+ INFO';infoButton.setAttribute('aria-expanded','false');if(!pv.open)pv.showModal();document.body.classList.add('overflow-hidden');paintViewer();};
+pv.querySelector('[data-close]').onclick=()=>pv.close();pv.addEventListener('close',()=>{stage.replaceChildren();document.body.classList.remove('overflow-hidden');pvFocus?.focus({preventScroll:true});window.scrollTo(0,pvScroll);});function stepPV(n){pvIndex=(pvIndex+n+pvEntries.length)%pvEntries.length;paintViewer();}pv.querySelector('[data-prev]').onclick=()=>stepPV(-1);pv.querySelector('[data-next]').onclick=()=>stepPV(1);infoButton.onclick=()=>{panel.hidden=!panel.hidden;infoButton.setAttribute('aria-expanded',String(!panel.hidden));infoButton.textContent=panel.hidden?'+ INFO':'− INFO';fitViewer();};pv.querySelector('[data-full]').onclick=()=>{const el=stage.firstElementChild;if(el?.requestFullscreen)el.requestFullscreen().catch(()=>{});};pv.addEventListener('keydown',e=>{if(e.target.tagName==='VIDEO')return;if(e.key==='ArrowLeft')stepPV(-1);if(e.key==='ArrowRight')stepPV(1);});
+</script><script>
+(()=>{const header=document.querySelector('.main-site-wrapper>header'), menu=document.querySelector('.menu-internal-header');if(!header||!menu)return;const sync=()=>{const h=header.getBoundingClientRect().height;if(h>0)menu.style.height=h+'px'};sync();if(window.ResizeObserver)new ResizeObserver(sync).observe(header);window.addEventListener('resize',sync);document.fonts?.ready.then(sync);})();
+</script>
+</body>
+</html>
