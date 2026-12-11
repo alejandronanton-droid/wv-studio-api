@@ -26,7 +26,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
 <body class="bg-[#FAF9F6] text-[#1A1A1A] p-4 md:p-12 lg:p-20 space-y-12"><div id="cmsGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><form id="gateForm"><p class="upload-hint">W&V® / STUDIO CONTROL</p><h1 id="gateTitle">Acceso al CMS.</h1><label for="adminToken">Clave de administración</label><input id="adminToken" type="password" autocomplete="current-password" required><button type="submit">VALIDAR ACCESO ↗</button><p id="gateStatus" role="status"></p></form></div>
 
     <div class="max-w-4xl mx-auto border border-black p-6 bg-white flex justify-between items-center uppercase tracking-wildest text-xs font-bold select-none">
-        <span>W&V Studio ® CMS V2.6 / DEVELOPMENT</span>
+        <span>W&V Studio ® CMS V2.6.1 / DEVELOPMENT</span>
         <a href="index.html" target="_blank" class="underline hover:text-gray-500">Ir a la Web ↗</a>
     </div>
 
@@ -248,7 +248,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             await fetch(`${API_BASE}/api/redes`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p) }); alert('¡Enlaces de redes sociales guardados!');
         });
 
-        document.querySelectorAll('button[type="submit"]').forEach(b=>{if(b.closest('#colorForm')||b.closest('#cmsForm'))return;b.disabled=true;b.title='Escritura deshabilitada en desarrollo';b.style.opacity='.45';});
+        document.querySelectorAll('button[type="submit"]').forEach(b=>{if(b.closest('#gateForm')||b.closest('#colorForm')||b.closest('#cmsForm'))return;b.disabled=true;b.title='Escritura deshabilitada en desarrollo';b.style.opacity='.45';});
         async function loadInventory(){
           const status=document.getElementById('projectStatus');
           try {
