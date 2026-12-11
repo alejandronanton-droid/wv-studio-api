@@ -4,12 +4,20 @@ const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
+const crypto = require('crypto');
+const DATA_DIR = process.env.WV_DATA_DIR || path.join(__dirname, '.development-data');
+fs.mkdirSync(DATA_DIR, {recursive:true});
+for (const name of ['proyectos.json','colores.json','redes.json','info.json']) {
+    const target = path.join(DATA_DIR,name);
+    if (!fs.existsSync(target) && fs.existsSync(path.join(__dirname,name))) fs.copyFileSync(path.join(__dirname,name),target,fs.constants.COPYFILE_EXCL);
+}
 
-const pathProyectos = path.join(__dirname, 'proyectos.json');
-const pathColores = path.join(__dirname, 'colores.json'); 
-const pathRedes = path.join(__dirname, 'redes.json'); 
-const pathInfo = path.join(__dirname, 'info.json');
-const pathContacto = path.join(__dirname, 'contactos.json'); // ? Archivo para guardar mensajes
+
+const pathProyectos = path.join(DATA_DIR, 'proyectos.json');
+const pathColores = path.join(DATA_DIR, 'colores.json'); 
+const pathRedes = path.join(DATA_DIR, 'redes.json'); 
+const pathInfo = path.join(DATA_DIR, 'info.json');
+const pathContacto = path.join(DATA_DIR, 'contactos.json'); // ? Archivo para guardar mensajes
 
 // Puerta de enlace CORS Nativa e Infalible
 app.use((req, res, next) => {
@@ -24,21 +32,30 @@ app.use((req, res, next) => {
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+app.use('/api', (req,res,next)=>{
+    if (['GET','HEAD','OPTIONS'].includes(req.method) || (req.method==='POST' && req.path==='/contacto')) return next();
+    const token=process.env.WV_ADMIN_TOKEN;
+    if (!token) return res.status(503).json({error:'Administrative writes disabled'});
+    const expected=Buffer.from('Bearer '+token);
+    const actual=Buffer.from(req.get('Authorization')||'');
+    if(actual.length!==expected.length || !crypto.timingSafeEqual(actual,expected)) return res.status(401).json({error:'Unauthorized'});
+    next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 const defaultInfo = {
-    textoDestacado: "Desafiando proporciones de forma matemática. Pensamos en grande, producimos en vertical.",
-    textoManifiesto: "No creemos en los formatos rígidos. Creamos narrativas cinemáticas adaptadas a la velocidad del consumo digital. W&V opera desde Latam hacia el mundo.",
+    textoDestacado: "Desafiando proporciones de forma matemÃ¡tica. Pensamos en grande, producimos en vertical.",
+    textoManifiesto: "No creemos en los formatos rÃ­gidos. Creamos narrativas cinemÃ¡ticas adaptadas a la velocidad del consumo digital. W&V opera desde Latam hacia el mundo.",
     logos: [
         "https://upload.wikimedia.org/wikipedia/commons/7/75/Sony_Music_logo.svg",
         "https://upload.wikimedia.org/wikipedia/commons/2/24/Adidas_logo.svg",
         "https://upload.wikimedia.org/wikipedia/commons/d/d2/Warner_Bros._Discovery_logo.svg"
     ],
     servicios: [
-        { titulo: "Dirección & Idea", descripcion: "Guión, desarrollo de conceptos híbridos..." },
-        { titulo: "Producción Rígida", descripcion: "Logística técnica de alta fidelidad..." },
-        { titulo: "Post & VFX", descripcion: "Montaje rítmico acelerado por hardware..." },
-        { titulo: "Diseño Cromático", descripcion: "Corrección cromática cinematográfica avanzada..." }
+        { titulo: "DirecciÃ³n & Idea", descripcion: "GuiÃ³n, desarrollo de conceptos hÃ­bridos..." },
+        { titulo: "ProducciÃ³n RÃ­gida", descripcion: "LogÃ­stica tÃ©cnica de alta fidelidad..." },
+        { titulo: "Post & VFX", descripcion: "Montaje rÃ­tmico acelerado por hardware..." },
+        { titulo: "DiseÃ±o CromÃ¡tico", descripcion: "CorrecciÃ³n cromÃ¡tica cinematogrÃ¡fica avanzada..." }
     ],
     crew: [
         { foto: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=800", nombre: "Aleksander W.", cargo: "Director de Arte / Founder", bio: "Trayectoria audiovisual..." },
@@ -103,6 +120,17 @@ app.post('/api/proyectos', (req, res) => {
     });
 });
 
+app.put('/api/proyectos', (req,res)=>{
+    if (!Array.isArray(req.body) || req.body.some(p=>!p || typeof p!=='object' || typeof p.titulo!=='string')) return res.status(400).json({error:'Invalid projects'});
+    const tmp=pathProyectos+'.'+crypto.randomUUID()+'.tmp';
+    fs.writeFile(tmp,JSON.stringify(req.body,null,2),{flag:'wx'},err=>{
+        if(err) return res.status(500).json({error:'Write failed'});
+        fs.rename(tmp,pathProyectos,err=>{
+            if(err){fs.unlink(tmp,()=>{});return res.status(500).json({error:'Save failed'});}
+            res.json({success:true});
+        });
+    });
+});
 app.delete('/api/proyectos/:index', (req, res) => {
     const index = parseInt(req.params.index, 10);
     fs.readFile(pathProyectos, 'utf8', (err, data) => {
@@ -114,7 +142,7 @@ app.delete('/api/proyectos/:index', (req, res) => {
                 res.json({ success: true });
             });
         } else {
-            res.status(400).json({ error: "Índice fuera de rango" });
+            res.status(400).json({ error: "Ãndice fuera de rango" });
         }
     });
 });
