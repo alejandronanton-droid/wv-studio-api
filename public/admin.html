@@ -13,10 +13,26 @@
 <body class="bg-[#FAF9F6] text-[#1A1A1A] p-4 md:p-12 lg:p-20 space-y-12">
 
     <div class="max-w-4xl mx-auto border border-black p-6 bg-white flex justify-between items-center uppercase tracking-wildest text-xs font-bold select-none">
-        <span>W&V Studio ® CMS v1.7</span>
+        <span>W&V Studio ® CMS v2.0 / DEVELOPMENT</span>
         <a href="index.html" target="_blank" class="underline hover:text-gray-500">Ir a la Web ↗</a>
     </div>
 
+    <div class="max-w-4xl mx-auto border border-black p-6 bg-white">
+        <p class="text-xs font-mono uppercase">// Development / Solo lectura</p>
+        <h1 class="text-3xl font-black mt-4">Studio control.</h1>
+        <p class="text-sm mt-3">Los contenidos se consultan desde la API actual. La escritura permanece bloqueada hasta disponer de un backend de pruebas.</p>
+        <nav class="grid grid-cols-2 md:grid-cols-4 border-t border-l border-black mt-6 text-xs font-bold uppercase">
+        <a class="border-r border-b border-black p-4" href="#cmsForm">Portfolio ↘</a>
+        <a class="border-r border-b border-black p-4" href="#infoTextosForm">Studio ↘</a>
+        <a class="border-r border-b border-black p-4" href="#infoLogosForm">Clientes ↘</a>
+        <a class="border-r border-b border-black p-4" href="#infoCrewForm">People ↘</a>
+        <a class="border-r border-b border-black p-4" href="#infoServiciosForm">Capabilities ↘</a>
+        <a class="border-r border-b border-black p-4" href="#colorForm">Identidad ↘</a>
+        <a class="border-r border-b border-black p-4" href="#redesForm">Redes ↘</a>
+        <a class="border-r border-b border-black p-4" href="#projectList">Inventario ↘</a>
+        </nav>
+    </div>
+    <section id="projectList" class="max-w-4xl mx-auto border border-black p-6 bg-white"><h2 class="font-black text-xl uppercase">Portfolio / Inventario</h2><p id="projectStatus" class="text-xs mt-3" role="status">Cargando proyectos...</p><div id="projectRows" class="mt-4"></div></section>
     <!-- FORMULARIO 1: OBRAS -->
     <div class="max-w-4xl mx-auto border border-black p-6 md:p-12 bg-white shadow-sm">
         <h1 class="text-2xl font-black uppercase tracking-tight mb-8">🎬 Publicar Nueva Pieza Audiovisual</h1>
@@ -110,6 +126,16 @@
     <script>
         // 🚨 URL DE PRODUCCIÓN CENTRALIZADA EN RENDER
         const API_BASE = "https://wv-studio-api.onrender.com";
+        // Development safety: never send mutations to the production API.
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = async (url, options = {}) => {
+            const method = (options.method || 'GET').toUpperCase();
+            if (method !== 'GET' && method !== 'HEAD') {
+                alert('Modo desarrollo: escritura en producción bloqueada.');
+                return new Response(JSON.stringify({error:'Development read-only'}), {status:403});
+            }
+            return originalFetch(url, options);
+        };
 
         function agregarIntegranteRow(foto, nombre, cargo, bio) {
             const wrapper = document.getElementById('crewWrapper');
@@ -208,7 +234,26 @@
             await fetch(`${API_BASE}/api/redes`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p) }); alert('¡Enlaces de redes sociales guardados!');
         });
 
+        document.querySelectorAll('button[type="submit"]').forEach(b=>{b.disabled=true;b.title='Escritura deshabilitada en desarrollo';b.style.opacity='.45';});
+        async function loadInventory(){
+          const status=document.getElementById('projectStatus');
+          try {
+            const res=await fetch(API_BASE+'/api/proyectos');
+            if(!res.ok) throw Error('HTTP '+res.status);
+            const data=await res.json();
+            if(!Array.isArray(data)) throw Error('Formato inesperado');
+            status.textContent=data.length+' proyectos registrados';
+            const root=document.getElementById('projectRows');
+            root.replaceChildren();
+            data.forEach((p,i)=>{
+              const row=document.createElement('div');row.className='grid grid-cols-4 gap-3 border-t border-black py-4 text-xs';
+              [String(i+1).padStart(2,'0'),p.titulo||'Sin título',p.tipo||'—',p.ratio||'—'].forEach(v=>{const el=document.createElement('span');el.textContent=v;row.appendChild(el);});
+              root.appendChild(row);
+            });
+          } catch(e){status.textContent='No se pudo consultar el portfolio: '+e.message;}
+        }
         cargarDatos();
+        loadInventory();
     </script>
 </body>
 </html>
