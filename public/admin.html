@@ -18,9 +18,9 @@
     </div>
 
     <div class="max-w-4xl mx-auto border border-black p-6 bg-white">
-        <p class="text-xs font-mono uppercase">// Development / Solo lectura</p>
+        <p class="text-xs font-mono uppercase">// Development / Prueba de paletas</p>
         <h1 class="text-3xl font-black mt-4">Studio control.</h1>
-        <p class="text-sm mt-3">Los contenidos se consultan desde la API actual. La escritura permanece bloqueada hasta disponer de un backend de pruebas.</p>
+        <p class="text-sm mt-3">La edición de paletas está habilitada únicamente en el servidor de desarrollo. Los demás módulos permanecen bloqueados.</p>
         <nav class="grid grid-cols-2 md:grid-cols-4 border-t border-l border-black mt-6 text-xs font-bold uppercase">
         <a class="border-r border-b border-black p-4" href="#cmsForm">Portfolio ↘</a>
         <a class="border-r border-b border-black p-4" href="#infoTextosForm">Studio ↘</a>
@@ -103,7 +103,7 @@
     <div class="max-w-4xl mx-auto border border-black p-6 md:p-12 bg-white shadow-sm grid grid-cols-1 md:grid-cols-2 gap-8">
         <div>
             <h3 class="text-sm font-black uppercase mb-4">🎨 Paletas de Color</h3>
-            <form id="colorForm" class="space-y-3">
+            <form id="colorForm" class="space-y-3"><label class="block text-xs font-bold">Clave de administración<input id="adminToken" type="password" autocomplete="off" required class="w-full border border-black p-2 mt-2"></label>
                 <div class="flex items-center space-x-2 text-[10px] font-bold"><span class="w-8">#01</span><input type="color" name="claro_0" value="#FAF9F6" class="w-8 h-8"><input type="color" name="oscuro_0" value="#1A1A1A" class="w-8 h-8"></div>
                 <div class="flex items-center space-x-2 text-[10px] font-bold"><span class="w-8">#02</span><input type="color" name="claro_1" value="#E0E6ED" class="w-8 h-8"><input type="color" name="oscuro_1" value="#0A192F" class="w-8 h-8"></div>
                 <div class="flex items-center space-x-2 text-[10px] font-bold"><span class="w-8">#03</span><input type="color" name="claro_2" value="#F4F7F4" class="w-8 h-8"><input type="color" name="oscuro_2" value="#121B12" class="w-8 h-8"></div>
@@ -130,11 +130,11 @@
         const originalFetch = window.fetch.bind(window);
         window.fetch = async (url, options = {}) => {
             const method = (options.method || 'GET').toUpperCase();
-            if (method !== 'GET' && method !== 'HEAD') {
-                alert('Modo desarrollo: escritura en producción bloqueada.');
-                return new Response(JSON.stringify({error:'Development read-only'}), {status:403});
-            }
-            return originalFetch(url, options);
+            if (method === 'GET' || method === 'HEAD') return originalFetch(url, options);
+            if (String(url) !== API_BASE+'/api/colores' || method !== 'POST' || location.origin !== API_BASE) return new Response('{}',{status:403});
+            const token = document.getElementById('adminToken').value;
+            if (!token) return new Response('{}',{status:401});
+            return originalFetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});
         };
 
         function agregarIntegranteRow(foto, nombre, cargo, bio) {
@@ -226,7 +226,7 @@
 
         document.getElementById('colorForm').addEventListener('submit', async (e) => {
             e.preventDefault(); const f = new FormData(e.target); const p = []; for(let i=0; i<4; i++) p.push({ claro: f.get(`claro_${i}`), oscuro: f.get(`oscuro_${i}`) });
-            await fetch(`${API_BASE}/api/colores`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p) }); alert('¡Paletas de colores guardadas!');
+            try { const res=await fetch(`${API_BASE}/api/colores`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p) }); if(!res.ok) throw Error('HTTP '+res.status); alert('¡Paletas de colores guardadas!'); } catch(e) { alert('No se guardaron los colores: '+e.message); }
         });
         
         document.getElementById('redesForm').addEventListener('submit', async (e) => {
@@ -234,7 +234,7 @@
             await fetch(`${API_BASE}/api/redes`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p) }); alert('¡Enlaces de redes sociales guardados!');
         });
 
-        document.querySelectorAll('button[type="submit"]').forEach(b=>{b.disabled=true;b.title='Escritura deshabilitada en desarrollo';b.style.opacity='.45';});
+        document.querySelectorAll('button[type="submit"]').forEach(b=>{if(b.closest('#colorForm'))return;b.disabled=true;b.title='Escritura deshabilitada en desarrollo';b.style.opacity='.45';});
         async function loadInventory(){
           const status=document.getElementById('projectStatus');
           try {
