@@ -11,11 +11,11 @@
     <style> body { font-family: 'Montserrat', sans-serif; } </style>
 <style>
 :root{--ink:#0866ef;--paper:#faf9f6}body{color:var(--ink)!important;background:var(--paper)!important;padding:24px!important;max-width:1440px;margin:auto}body>div,body>section{max-width:none!important;box-shadow:none!important;border-color:var(--ink)!important}form,nav,nav a,input,textarea,select,#projectRows>div{border-color:var(--ink)!important}input,textarea,select{font-size:16px!important;min-height:44px;color:#17304d}button{min-height:44px;padding:12px 16px!important}button[type=submit],#projectRows>button{background:var(--ink)!important;color:white!important}button:disabled{cursor:not-allowed}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #0866ef;outline-offset:3px}#cmsNav{position:sticky;top:0;z-index:20;background:var(--paper);border:1px solid var(--ink);padding:12px;display:flex;gap:8px;flex-wrap:wrap}#cmsNav a{padding:12px;font:600 11px 'IBM Plex Mono',monospace;text-transform:uppercase}#cmsNav a:hover{background:var(--ink);color:white}form,section{scroll-margin-top:100px}#projectRows>div{grid-template-columns:40px minmax(0,1fr) 70px 65px}#projectRows span{overflow-wrap:anywhere}#projectRows button{font-size:12px}body>div:first-child{position:relative} @media(min-width:1100px){body{padding-left:240px!important}#cmsNav{position:fixed;left:max(16px,calc((100vw - 1440px)/2 + 16px));top:24px;width:195px;display:flex;flex-direction:column}#cmsNav a{border-bottom:1px solid var(--ink)} }@media(max-width:767px){body{padding:12px!important}body>div,body>section{padding:16px!important;margin-top:16px!important}form{padding:12px!important}#cmsNav{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;margin-top:12px!important}#cmsNav a{flex:none}#projectRows>div{grid-template-columns:28px minmax(0,1fr) 48px 48px;gap:6px}#projectRows button{flex:1}h1,h2{overflow-wrap:anywhere}input[type=color]{min-width:44px;min-height:44px} }
-</style><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"></head>
+</style><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>.upload-hint{display:block;font:400 11px/1.6 "IBM Plex Mono",monospace;color:#46566c;margin:7px 0 12px;text-transform:none;letter-spacing:0}</style></head>
 <body class="bg-[#FAF9F6] text-[#1A1A1A] p-4 md:p-12 lg:p-20 space-y-12">
 
     <div class="max-w-4xl mx-auto border border-black p-6 bg-white flex justify-between items-center uppercase tracking-wildest text-xs font-bold select-none">
-        <span>W&V Studio ® CMS v2.1 / DEVELOPMENT</span>
+        <span>W&V Studio ® CMS v2.2 / DEVELOPMENT</span>
         <a href="index.html" target="_blank" class="underline hover:text-gray-500">Ir a la Web ↗</a>
     </div>
 
@@ -40,18 +40,18 @@
         <h1 class="text-2xl font-black uppercase tracking-tight mb-8">🎬 Publicar Nueva Pieza Audiovisual</h1>
         <form id="cmsForm" class="space-y-6">
             <div class="bg-[#FAF9F6] p-6 border border-black grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div><label class="block text-xs uppercase font-bold mb-2">Sección</label><select name="seccion" class="w-full border border-black p-3 bg-white text-sm"><option value="destacados">Home</option><option value="portfolio">Portfolio</option></select></div>
-                <div><label class="block text-xs uppercase font-bold mb-2">Tipo</label><select name="tipo" class="w-full border border-black p-3 bg-white text-sm"><option value="video">Video</option><option value="image">Fotografía</option></select></div>
-                <div><label class="block text-xs uppercase font-bold mb-2">Proporción</label><select name="ratio" class="w-full border border-black p-3 bg-white text-sm"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="4:5">4:5</option><option value="1:1">1:1</option><option value="3:2">3:2</option><option value="4:3">4:3</option><option value="3:4">3:4</option></select></div>
+                <div><label class="block text-xs uppercase font-bold mb-2">Sección</label><select name="seccion" class="w-full border border-black p-3 bg-white text-sm"><option value="destacados">Home</option><option value="portfolio">Portfolio</option></select><small class="upload-hint">Home: piezas destacadas. Portfolio: catálogo de trabajos.</small></div>
+                <div><label class="block text-xs uppercase font-bold mb-2">Tipo</label><select name="tipo" class="w-full border border-black p-3 bg-white text-sm"><option value="video">Video</option><option value="image">Fotografía</option></select><small class="upload-hint">Video: MP4 H.264 recomendado. Fotografía: WebP o JPG optimizado.</small></div>
+                <div><label class="block text-xs uppercase font-bold mb-2">Proporción</label><select name="ratio" class="w-full border border-black p-3 bg-white text-sm"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="4:5">4:5</option><option value="1:1">1:1</option><option value="3:2">3:2</option><option value="4:3">4:3</option><option value="3:4">3:4</option></select><small class="upload-hint">Elegí la proporción original del material. Evitá recortes y barras negras incorporadas.</small></div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div><label class="block text-xs uppercase font-bold mb-2">Tag</label><input type="text" name="tag" class="w-full border-b border-black p-2 bg-transparent text-sm uppercase" required></div>
-                <div><label class="block text-xs uppercase font-bold mb-2">Título</label><input type="text" name="titulo" class="w-full border-b border-black p-2 bg-transparent text-sm" required></div>
+                <div><label class="block text-xs uppercase font-bold mb-2">Tag</label><input type="text" name="tag" class="w-full border-b border-black p-2 bg-transparent text-sm uppercase" required><small class="upload-hint">Categoría breve y consistente con los filtros del portfolio.</small></div>
+                <div><label class="block text-xs uppercase font-bold mb-2">Título</label><input type="text" name="titulo" class="w-full border-b border-black p-2 bg-transparent text-sm" required><small class="upload-hint">Nombre de la pieza o campaña. Preferentemente una línea.</small></div>
             </div>
-            <div><label class="block text-xs uppercase font-bold mb-2">Descripción</label><textarea name="descripcion" rows="2" class="w-full border border-black p-3 bg-transparent text-sm resize-none" required></textarea></div>
+            <div><label class="block text-xs uppercase font-bold mb-2">Descripción</label><textarea name="descripcion" rows="2" class="w-full border border-black p-3 bg-transparent text-sm resize-none" required></textarea><small class="upload-hint">Una descripción breve del proyecto, cliente y contexto.</small></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div><label class="block text-xs uppercase font-bold mb-1">URL Previsualización</label><input type="url" name="previewSrc" class="w-full border-b border-black p-2 bg-transparent text-xs font-mono" required></div>
-                <div><label class="block text-xs uppercase font-bold mb-1">URL Caja de Luz</label><input type="url" name="lightboxSrc" class="w-full border-b border-black p-2 bg-transparent text-xs font-mono" required></div>
+                <div><label class="block text-xs uppercase font-bold mb-1">URL Previsualización</label><input type="url" name="previewSrc" class="w-full border-b border-black p-2 bg-transparent text-xs font-mono" required><small class="upload-hint">URL HTTPS directa al archivo. Para video: loop de 5–10 s, sin audio, idealmente menos de 5 MB. Para foto: WebP o JPG.</small></div>
+                <div><label class="block text-xs uppercase font-bold mb-1">URL Caja de Luz</label><input type="url" name="lightboxSrc" class="w-full border-b border-black p-2 bg-transparent text-xs font-mono" required><small class="upload-hint">URL HTTPS directa al master de visualización. MP4 H.264, 1080p recomendado; fotografía optimizada en su proporción original.</small></div>
             </div>
             <button type="submit" class="w-full bg-black text-white p-4 uppercase font-bold text-sm hover:bg-zinc-800">Publicar Pieza →</button>
         </form>
@@ -73,7 +73,7 @@
         <!-- Bloque B: Logos -->
         <form id="infoLogosForm" class="border border-black p-6 bg-[#FAF9F6] space-y-4 mb-8">
             <h3 class="text-xs uppercase tracking-widest font-black">// Clientes y Marcas</h3>
-            <p class="text-[10px] text-zinc-600">URLs de logos vectoriales. Un link por línea. Alto sugerido: 80px.</p>
+            <p class="text-[10px] text-zinc-600">Un enlace HTTPS directo por línea. Preferentemente SVG o PNG transparente, sin márgenes excesivos. Evitá fondos blancos incorporados.</p>
             <textarea id="info-logos" rows="5" class="w-full border border-black p-3 bg-white font-mono text-xs focus:outline-none"></textarea>
             <button type="submit" class="bg-black text-white px-4 py-3 uppercase font-bold text-[10px] hover:bg-zinc-800">Guardar Logos</button>
         </form>
@@ -96,7 +96,7 @@
                 <h3 class="text-xs uppercase tracking-widest font-black">// Staff Técnico (Crew)</h3>
                 <button type="button" onclick="agregarIntegranteRow('', '', '', '')" class="bg-zinc-300 text-black text-[10px] px-3 py-1 font-bold uppercase hover:bg-zinc-400">+ Añadir Persona</button>
             </div>
-            <div id="crewWrapper" class="space-y-4"></div>
+            <p class="upload-hint">Retratos: proporción 3:4 o 4:5, encuadre consistente, JPG o WebP de 1200 px de alto aproximadamente. Bio sugerida: 40–80 palabras. Usá enlaces directos HTTPS.</p><div id="crewWrapper" class="space-y-4"></div>
             <button type="submit" class="bg-black text-white px-4 py-3 uppercase font-bold text-[10px] hover:bg-zinc-800">Guardar Staff</button>
         </form>
     </div>
@@ -105,7 +105,7 @@
     <div class="max-w-4xl mx-auto border border-black p-6 md:p-12 bg-white shadow-sm grid grid-cols-1 md:grid-cols-2 gap-8">
         <div>
             <h3 class="text-sm font-black uppercase mb-4">🎨 Paletas de Color</h3>
-            <form id="colorForm" class="space-y-3">
+            <form id="colorForm" class="space-y-3"><p class="upload-hint">Cada pareja define fondo claro y color oscuro de identidad. Elegí colores con contraste suficiente para leer textos y líneas.</p>
                 <div class="flex items-center space-x-2 text-[10px] font-bold"><span class="w-8">#01</span><input type="color" name="claro_0" value="#FAF9F6" class="w-8 h-8"><input type="color" name="oscuro_0" value="#1A1A1A" class="w-8 h-8"></div>
                 <div class="flex items-center space-x-2 text-[10px] font-bold"><span class="w-8">#02</span><input type="color" name="claro_1" value="#E0E6ED" class="w-8 h-8"><input type="color" name="oscuro_1" value="#0A192F" class="w-8 h-8"></div>
                 <div class="flex items-center space-x-2 text-[10px] font-bold"><span class="w-8">#03</span><input type="color" name="claro_2" value="#F4F7F4" class="w-8 h-8"><input type="color" name="oscuro_2" value="#121B12" class="w-8 h-8"></div>
@@ -115,7 +115,7 @@
         </div>
         <div>
             <h3 class="text-sm font-black uppercase mb-4">🔗 Redes Sociales</h3>
-            <form id="redesForm" class="space-y-3">
+            <form id="redesForm" class="space-y-3"><p class="upload-hint">Pegá la URL completa del perfil público, incluyendo https://. Dejá vacío si no corresponde.</p>
                 <input type="url" name="instagram" id="link-instagram" class="w-full border-b border-black p-1 text-xs bg-transparent" placeholder="Instagram URL">
                 <input type="url" name="behance" id="link-behance" class="w-full border-b border-black p-1 text-xs bg-transparent" placeholder="Behance URL">
                 <input type="url" name="linkedin" id="link-linkedin" class="w-full border-b border-black p-1 text-xs bg-transparent" placeholder="LinkedIn URL">
