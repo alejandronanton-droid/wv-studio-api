@@ -41,6 +41,7 @@ app.use('/api', (req,res,next)=>{
     if(actual.length!==expected.length || !crypto.timingSafeEqual(actual,expected)) return res.status(401).json({error:'Unauthorized'});
     next();
 });
+app.post('/api/admin/validate', (req,res)=>{res.set('Cache-Control','no-store');res.json({success:true});});
 app.use(express.static(path.join(__dirname, 'public')));
 
 const defaultInfo = {
