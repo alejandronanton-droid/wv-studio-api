@@ -125,7 +125,7 @@
 
     <script>
         // 🚨 URL DE PRODUCCIÓN CENTRALIZADA EN RENDER
-        const API_BASE = "https://wv-studio-api.onrender.com";
+        const API_BASE = "https://wv-studio-dev.onrender.com";
         // Development safety: never send mutations to the production API.
         const originalFetch = window.fetch.bind(window);
         window.fetch = async (url, options = {}) => {
