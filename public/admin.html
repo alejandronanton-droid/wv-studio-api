@@ -19,8 +19,8 @@
 
     <div class="max-w-4xl mx-auto border border-black p-6 bg-white">
         <p class="text-xs font-mono uppercase">// Development / Prueba de paletas</p>
-        <h1 class="text-3xl font-black mt-4">Studio control.</h1>
-        <p class="text-sm mt-3">La edición de paletas está habilitada únicamente en el servidor de desarrollo. Los demás módulos permanecen bloqueados.</p>
+        <h1 class="text-3xl font-black mt-4">Studio control.</h1><label class="block text-xs font-bold mt-4">Clave de administración (durante esta sesión del panel)<input id="adminToken" type="password" autocomplete="off" class="w-full border border-black p-2 mt-2"></label>
+        <p class="text-sm mt-3">Paletas y portfolio habilitados únicamente en desarrollo. Los demás módulos permanecen bloqueados.</p>
         <nav class="grid grid-cols-2 md:grid-cols-4 border-t border-l border-black mt-6 text-xs font-bold uppercase">
         <a class="border-r border-b border-black p-4" href="#cmsForm">Portfolio ↘</a>
         <a class="border-r border-b border-black p-4" href="#infoTextosForm">Studio ↘</a>
@@ -40,7 +40,7 @@
             <div class="bg-[#FAF9F6] p-6 border border-black grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div><label class="block text-xs uppercase font-bold mb-2">Sección</label><select name="seccion" class="w-full border border-black p-3 bg-white text-sm"><option value="destacados">Home</option><option value="portfolio">Portfolio</option></select></div>
                 <div><label class="block text-xs uppercase font-bold mb-2">Tipo</label><select name="tipo" class="w-full border border-black p-3 bg-white text-sm"><option value="video">Video</option><option value="image">Fotografía</option></select></div>
-                <div><label class="block text-xs uppercase font-bold mb-2">Proporción</label><select name="ratio" class="w-full border border-black p-3 bg-white text-sm"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="4:5">4:5</option></select></div>
+                <div><label class="block text-xs uppercase font-bold mb-2">Proporción</label><select name="ratio" class="w-full border border-black p-3 bg-white text-sm"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="4:5">4:5</option><option value="1:1">1:1</option><option value="3:2">3:2</option><option value="4:3">4:3</option><option value="3:4">3:4</option></select></div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div><label class="block text-xs uppercase font-bold mb-2">Tag</label><input type="text" name="tag" class="w-full border-b border-black p-2 bg-transparent text-sm uppercase" required></div>
@@ -103,7 +103,7 @@
     <div class="max-w-4xl mx-auto border border-black p-6 md:p-12 bg-white shadow-sm grid grid-cols-1 md:grid-cols-2 gap-8">
         <div>
             <h3 class="text-sm font-black uppercase mb-4">🎨 Paletas de Color</h3>
-            <form id="colorForm" class="space-y-3"><label class="block text-xs font-bold">Clave de administración<input id="adminToken" type="password" autocomplete="off" required class="w-full border border-black p-2 mt-2"></label>
+            <form id="colorForm" class="space-y-3">
                 <div class="flex items-center space-x-2 text-[10px] font-bold"><span class="w-8">#01</span><input type="color" name="claro_0" value="#FAF9F6" class="w-8 h-8"><input type="color" name="oscuro_0" value="#1A1A1A" class="w-8 h-8"></div>
                 <div class="flex items-center space-x-2 text-[10px] font-bold"><span class="w-8">#02</span><input type="color" name="claro_1" value="#E0E6ED" class="w-8 h-8"><input type="color" name="oscuro_1" value="#0A192F" class="w-8 h-8"></div>
                 <div class="flex items-center space-x-2 text-[10px] font-bold"><span class="w-8">#03</span><input type="color" name="claro_2" value="#F4F7F4" class="w-8 h-8"><input type="color" name="oscuro_2" value="#121B12" class="w-8 h-8"></div>
@@ -131,7 +131,7 @@
         window.fetch = async (url, options = {}) => {
             const method = (options.method || 'GET').toUpperCase();
             if (method === 'GET' || method === 'HEAD') return originalFetch(url, options);
-            if (String(url) !== API_BASE+'/api/colores' || method !== 'POST' || location.origin !== API_BASE) return new Response('{}',{status:403});
+            if (!((String(url) === API_BASE+'/api/colores' && method === 'POST') || (String(url) === API_BASE+'/api/proyectos' && ['POST','PUT'].includes(method))) || location.origin !== API_BASE) return new Response('{}',{status:403});
             const token = document.getElementById('adminToken').value;
             if (!token) return new Response('{}',{status:401});
             return originalFetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});
@@ -221,7 +221,7 @@
         document.getElementById('cmsForm').addEventListener('submit', async (e) => {
             e.preventDefault(); const data = Object.fromEntries(new FormData(e.target));
             const res = await fetch(`${API_BASE}/api/proyectos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-            if (res.ok) { alert('¡Pieza publicada con éxito!'); e.target.reset(); }
+            if (res.ok) { alert('¡Pieza publicada con éxito!'); e.target.reset(); loadInventory(); } else alert('No se guardó: HTTP '+res.status);
         });
 
         document.getElementById('colorForm').addEventListener('submit', async (e) => {
@@ -234,7 +234,7 @@
             await fetch(`${API_BASE}/api/redes`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p) }); alert('¡Enlaces de redes sociales guardados!');
         });
 
-        document.querySelectorAll('button[type="submit"]').forEach(b=>{if(b.closest('#colorForm'))return;b.disabled=true;b.title='Escritura deshabilitada en desarrollo';b.style.opacity='.45';});
+        document.querySelectorAll('button[type="submit"]').forEach(b=>{if(b.closest('#colorForm')||b.closest('#cmsForm'))return;b.disabled=true;b.title='Escritura deshabilitada en desarrollo';b.style.opacity='.45';});
         async function loadInventory(){
           const status=document.getElementById('projectStatus');
           try {
@@ -245,12 +245,22 @@
             status.textContent=data.length+' proyectos registrados';
             const root=document.getElementById('projectRows');
             root.replaceChildren();
-            data.forEach((p,i)=>{
+            inventory = data; renderInventory();
+          } catch(e){status.textContent='No se pudo consultar el portfolio: '+e.message;}
+        }
+        let inventory=[];
+        function renderInventory(){const root=document.getElementById('projectRows');root.replaceChildren();inventory.forEach((p,i)=>{
               const row=document.createElement('div');row.className='grid grid-cols-4 gap-3 border-t border-black py-4 text-xs';
               [String(i+1).padStart(2,'0'),p.titulo||'Sin título',p.tipo||'—',p.ratio||'—'].forEach(v=>{const el=document.createElement('span');el.textContent=v;row.appendChild(el);});
-              root.appendChild(row);
+              const actions=document.createElement('div');actions.className='col-span-4 flex flex-wrap gap-3';
+              function action(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.className='border border-black px-3 py-2';b.onclick=fn;actions.appendChild(b);}
+              action('Editar',()=>{const form=document.createElement('div');form.className='col-span-4 grid gap-2';const draft={...p};for(const key of ['titulo','tag','descripcion','previewSrc','lightboxSrc','ratio','tipo','seccion']){const l=document.createElement('label');l.textContent=key;const input=document.createElement('input');input.className='block w-full border p-2';input.value=draft[key]||'';input.oninput=()=>draft[key]=input.value;l.appendChild(input);form.appendChild(l);}const b=document.createElement('button');b.textContent='Aplicar edición';b.onclick=()=>{inventory[i]=draft;renderInventory();};form.appendChild(b);row.appendChild(form);});
+              action('↑',()=>{if(i>0){[inventory[i-1],inventory[i]]=[inventory[i],inventory[i-1]];renderInventory();}});
+              action('↓',()=>{if(i<inventory.length-1){[inventory[i+1],inventory[i]]=[inventory[i],inventory[i+1]];renderInventory();}});
+              action('Eliminar',()=>{if(confirm('Quitar esta pieza del borrador?')){inventory.splice(i,1);renderInventory();}});
+              row.appendChild(actions);root.appendChild(row);
             });
-          } catch(e){status.textContent='No se pudo consultar el portfolio: '+e.message;}
+            const save=document.createElement('button');save.textContent='Guardar cambios del portfolio';save.className='bg-black text-white p-3 mt-4';save.onclick=async()=>{if(!confirm('Guardar el portfolio de desarrollo?'))return;try{const res=await fetch(API_BASE+'/api/proyectos',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(inventory)});if(!res.ok)throw Error('HTTP '+res.status);alert('Portfolio guardado');loadInventory();}catch(e){alert('No se guardó: '+e.message);}};root.appendChild(save);
         }
         cargarDatos();
         loadInventory();
