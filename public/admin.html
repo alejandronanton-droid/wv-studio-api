@@ -145,27 +145,28 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             const method = (options.method || 'GET').toUpperCase();
             if (String(url) === API_BASE+'/api/admin/validate' && method === 'POST' && location.origin === API_BASE) return originalFetch(url,options);
             if (method === 'GET' || method === 'HEAD') return originalFetch(url, options);
+            if (String(url)===API_BASE+'/api/info' && method==='POST' && location.origin===API_BASE){try{const p=JSON.parse(options.body);if(Object.keys(p).length===1&&Array.isArray(p.crew)){const token=document.getElementById('adminToken').value.trim();return originalFetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});}}catch{}return new Response('{}',{status:403});}
             if (!((String(url) === API_BASE+'/api/colores' && method === 'POST') || (String(url) === API_BASE+'/api/proyectos' && ['POST','PUT'].includes(method))) || location.origin !== API_BASE) return new Response('{}',{status:403});
             const token = document.getElementById('adminToken').value.trim();
             if (!token) return new Response('{}',{status:401});
             return originalFetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});
         };
 
-        function agregarIntegranteRow(foto, nombre, cargo, bio) {
+        function agregarIntegranteRow(foto, nombre, cargo, bio, fotoModo='color') {
             const wrapper = document.getElementById('crewWrapper');
             const row = document.createElement('div');
             row.className = "crew-item-row border border-zinc-400 p-4 bg-white grid grid-cols-1 md:grid-cols-3 gap-4";
             row.innerHTML = `
                 <div class="space-y-2 col-span-1 md:col-span-2">
-                    <input type="text" value="${nombre}" class="crew-nombre w-full border-b border-zinc-400 text-xs font-bold p-1" placeholder="Nombre" required>
-                    <input type="text" value="${cargo}" class="crew-cargo w-full border-b border-zinc-400 text-xs p-1" placeholder="Cargo" required>
-                    <input type="url" value="${foto}" class="crew-foto w-full border-b border-zinc-400 text-[10px] font-mono p-1" placeholder="URL Foto" required>
+                    <input type="text" value="" class="crew-nombre w-full border-b border-zinc-400 text-xs font-bold p-1" placeholder="Nombre" required>
+                    <input type="text" value="" class="crew-cargo w-full border-b border-zinc-400 text-xs p-1" placeholder="Cargo" required>
+                    <input type="url" value="" class="crew-foto w-full border-b border-zinc-400 text-[10px] font-mono p-1" placeholder="URL Foto" required>
                 </div>
                 <div class="flex flex-col justify-between">
-                    <textarea class="crew-bio w-full border border-zinc-300 p-2 text-xs resize-none flex-grow" rows="3" placeholder="Bio..." required>${bio}</textarea>
+                    <textarea class="crew-bio w-full border border-zinc-300 p-2 text-xs resize-none flex-grow" rows="3" placeholder="Bio..." required></textarea>
                     <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-600 text-[9px] font-bold uppercase mt-2 hover:underline">Remover</button>
                 </div>`;
-            wrapper.appendChild(row);
+            row.querySelector(".crew-nombre").value=nombre||"";row.querySelector(".crew-cargo").value=cargo||"";row.querySelector(".crew-foto").value=foto||"";row.querySelector(".crew-bio").value=bio||"";const label=document.createElement("label");label.textContent="Tratamiento de fotografía";const select=document.createElement("select");select.className="crew-mode w-full border p-2";select.add(new Option("Color original","color"));select.add(new Option("Blanco y negro","bw"));select.value=fotoModo==="bw"?"bw":"color";label.append(select);row.firstElementChild.append(label);wrapper.appendChild(row);
         }
 
         async function cargarDatos() {
@@ -191,7 +192,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
 
                     if (info.crew && Array.isArray(info.crew)) { 
                         document.getElementById('crewWrapper').innerHTML = ''; 
-                        info.crew.forEach(c => agregarIntegranteRow(c.foto, c.nombre, c.cargo, c.bio)); 
+                        info.crew.forEach(c => agregarIntegranteRow(c.foto, c.nombre, c.cargo, c.bio, c.fotoModo)); 
                     }
                 }
 
@@ -223,14 +224,14 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
         async function guardarBloqueInfo(payload, nombreBloque) {
             try {
                 const res = await fetch(`${API_BASE}/api/info`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-                if (res.ok) alert(`¡${nombreBloque} actualizado con éxito!`);
+                if (res.ok) alert(`¡${nombreBloque} actualizado con éxito!`); else alert("No se guardó: HTTP "+res.status);
             } catch (e) { alert('Error conectando al servidor de Render.'); }
         }
 
         document.getElementById('infoTextosForm').addEventListener('submit', (e) => { e.preventDefault(); guardarBloqueInfo({ textoDestacado: document.getElementById('info-textoDestacado').value, textoManifiesto: document.getElementById('info-textoManifiesto').value }, 'Textos'); });
         document.getElementById('infoLogosForm').addEventListener('submit', (e) => { e.preventDefault(); guardarBloqueInfo({ logos: document.getElementById('info-logos').value.split('\n').map(l=>l.trim()).filter(l=>l!=="") }, 'Logos'); });
         document.getElementById('infoServiciosForm').addEventListener('submit', (e) => { e.preventDefault(); const s = []; for(let i=0; i<4; i++) s.push({ titulo: document.getElementById(`serv-tit-${i}`).value, descripcion: document.getElementById(`serv-desc-${i}`).value }); guardarBloqueInfo({ servicios: s }, 'Services'); });
-        document.getElementById('infoCrewForm').addEventListener('submit', (e) => { e.preventDefault(); const c = []; document.querySelectorAll('.crew-item-row').forEach(row => c.push({ nombre: row.querySelector('.crew-nombre').value, cargo: row.querySelector('.crew-cargo').value, foto: row.querySelector('.crew-foto').value, bio: row.querySelector('.crew-bio').value })); guardarBloqueInfo({ crew: c }, 'Staff Técnico (Crew)'); });
+        document.getElementById('infoCrewForm').addEventListener('submit', (e) => { e.preventDefault(); const c = []; document.querySelectorAll('.crew-item-row').forEach(row => c.push({ nombre: row.querySelector('.crew-nombre').value, cargo: row.querySelector('.crew-cargo').value, foto: row.querySelector('.crew-foto').value, bio: row.querySelector('.crew-bio').value, fotoModo: row.querySelector('.crew-mode').value })); guardarBloqueInfo({ crew: c }, 'Staff Técnico (Crew)'); });
 
         document.getElementById('cmsForm').addEventListener('submit', async (e) => {
             e.preventDefault(); const data = Object.fromEntries(new FormData(e.target));
@@ -248,7 +249,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             await fetch(`${API_BASE}/api/redes`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p) }); alert('¡Enlaces de redes sociales guardados!');
         });
 
-        document.querySelectorAll('button[type="submit"]').forEach(b=>{if(b.closest('#gateForm')||b.closest('#colorForm')||b.closest('#cmsForm'))return;b.disabled=true;b.title='Escritura deshabilitada en desarrollo';b.style.opacity='.45';});
+        document.querySelectorAll('button[type="submit"]').forEach(b=>{if(b.closest('#infoCrewForm')||b.closest('#gateForm')||b.closest('#colorForm')||b.closest('#cmsForm'))return;b.disabled=true;b.title='Escritura deshabilitada en desarrollo';b.style.opacity='.45';});
         async function loadInventory(){
           const status=document.getElementById('projectStatus');
           try {
