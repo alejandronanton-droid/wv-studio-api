@@ -22,21 +22,21 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
 #cmsLayout #cmsNav{position:sticky;top:12px;left:auto;width:100%;margin:0!important;align-self:start}
 @media(min-width:1100px){#cmsLayout{grid-template-columns:210px minmax(0,1fr);gap:24px;padding:24px}#cmsLayout #cmsNav{top:24px;max-height:calc(100vh - 48px)}}
 @media(max-width:1099px){#cmsLayout{padding:12px;gap:12px}#cmsLayout #cmsNav{top:8px;max-height:none}#cmsContent{gap:12px}}
-</style><style>#cmsGate{position:fixed;inset:0;z-index:9999;background:var(--paper);display:grid;place-items:center;padding:20px;overflow:auto}#cmsGate form{width:min(100%,420px);display:grid;gap:16px;padding:24px;border:1px solid var(--ink)}#gateTitle{font-size:clamp(30px,7vw,48px);font-weight:900;line-height:1.1}#adminToken,#logoUrl{width:100%;border:1px solid var(--ink);padding:14px;background:white}#cmsGate button,#logoAdd{background:var(--ink);color:white;min-height:52px}#cmsLayout{visibility:hidden}body.cms-unlocked #cmsLayout{visibility:visible}body:not(.cms-unlocked){overflow:hidden}#colorForm input[type=color]{width:clamp(76px,15vw,120px)!important;height:72px!important;padding:3px;cursor:pointer}#colorForm .flex.items-center{gap:12px;flex-wrap:wrap}#colorForm .flex.items-center span{min-width:32px}#colorForm .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}#cmsWorkspace{display:grid;gap:24px}.cms-module{scroll-margin-top:100px}.logo-entry{display:grid;gap:12px}#logoCards{display:grid;gap:8px}.logo-row{display:flex;align-items:center;gap:10px;border:1px solid var(--ink);padding:8px;min-width:0}.logo-row img{width:64px;height:48px;object-fit:contain}.logo-row span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:11px}.logo-row button{border:1px solid var(--ink)}#info-logos{display:none}</style></head>
+</style><style>#cmsGate{position:fixed;inset:0;z-index:9999;background:var(--paper);display:grid;place-items:center;padding:20px;overflow:auto}#cmsGate form{width:min(100%,420px);display:grid;gap:16px;padding:24px;border:1px solid var(--ink)}#gateTitle{font-size:clamp(30px,7vw,48px);font-weight:900;line-height:1.1}#adminToken,#logoUrl{width:100%;border:1px solid var(--ink);padding:14px;background:white}#cmsGate button,#logoAdd{background:var(--ink);color:white;min-height:52px}#cmsLayout{visibility:hidden}body.cms-unlocked #cmsLayout{visibility:visible}body:not(.cms-unlocked){overflow:hidden}#colorForm input[type=color]{width:clamp(76px,15vw,120px)!important;height:72px!important;padding:3px;cursor:pointer}#colorForm .flex.items-center{gap:12px;flex-wrap:wrap}#colorForm .flex.items-center span{min-width:32px}#colorForm .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}#cmsWorkspace{display:grid;gap:24px}.cms-module{scroll-margin-top:100px}.logo-entry{display:grid;gap:12px}#logoCards{display:grid;gap:8px}.logo-row{display:flex;align-items:center;gap:10px;border:1px solid var(--ink);padding:8px;min-width:0}.logo-row img{width:64px;height:48px;object-fit:contain}.logo-row span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:11px}.logo-row button{border:1px solid var(--ink)}#info-logos{display:none}</style><style>button:disabled{opacity:.45!important;cursor:not-allowed}#webCopyFields textarea{font-weight:400}#cmsForm label,#webCopyFields label{font-size:13px}input[type=checkbox]{min-height:20px!important;width:20px;accent-color:var(--ink)}#projectEditStatus{color:var(--ink);font-weight:600}#cmsGate input{min-width:0}</style></head>
 <body class="bg-[#FAF9F6] text-[#1A1A1A] p-4 md:p-12 lg:p-20 space-y-12"><div id="cmsGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><form id="gateForm"><p class="upload-hint">W&V® / STUDIO CONTROL</p><h1 id="gateTitle">Acceso al CMS.</h1><label for="adminToken">Clave de administración</label><input id="adminToken" type="password" autocomplete="current-password" required><button type="submit">VALIDAR ACCESO ↗</button><p id="gateStatus" role="status"></p></form></div>
 
     <div class="max-w-4xl mx-auto border border-black p-6 bg-white flex justify-between items-center uppercase tracking-wildest text-xs font-bold select-none">
-        <span>W&V Studio ® CMS V2.6.2 / DEVELOPMENT</span>
+        <span>W&V Studio ® CMS V2.7 / DEVELOPMENT</span>
         <a href="index.html" target="_blank" class="underline hover:text-gray-500">Ir a la Web ↗</a>
     </div>
 
     <div class="max-w-4xl mx-auto border border-black p-6 bg-white">
-        <p class="text-xs font-mono uppercase">// Development / Prueba de paletas</p>
+        <p class="text-xs font-mono uppercase">// Development / Edición de contenidos</p>
         <h1 class="text-3xl font-black mt-4">Studio control.</h1><button type="button" id="cmsLock" class="border mt-4">Cerrar acceso</button>
-        <p class="text-sm mt-3">Paletas y portfolio habilitados únicamente en desarrollo. Los demás módulos permanecen bloqueados.</p>
+        <p id="loadNotice" role="status" class="text-sm mt-2"></p><p class="text-sm mt-3">Editá los contenidos de la web de desarrollo. Los cambios no se publican en el sitio de producción. Los archivos de video e imagen todavía se cargan mediante enlaces.</p>
         <nav id="cmsNav" aria-label="Módulos del CMS"><button type="button" id="cmsMenuToggle" aria-expanded="false" aria-controls="cmsMenuLinks"><span><small>SECCIÓN ACTUAL</small><strong id="cmsActiveLabel">Portfolio</strong></span><span aria-hidden="true">☰</span></button><div id="cmsMenuLinks">
         <a class="border-r border-b border-black p-4" href="#cmsForm">Portfolio ↘</a>
-        <a class="border-r border-b border-black p-4" href="#infoTextosForm">Studio ↘</a>
+        <a class="border-r border-b border-black p-4" href="#infoTextosForm">Textos web ↘</a>
         <a class="border-r border-b border-black p-4" href="#infoLogosForm">Clientes ↘</a>
         <a class="border-r border-b border-black p-4" href="#infoCrewForm">People ↘</a>
         <a class="border-r border-b border-black p-4" href="#infoServiciosForm">Capabilities ↘</a>
@@ -61,10 +61,10 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             </div>
             <div><label class="block text-xs uppercase font-bold mb-2">Descripción</label><textarea name="descripcion" rows="2" class="w-full border border-black p-3 bg-transparent text-sm resize-none" required></textarea><small class="upload-hint">Una descripción breve del proyecto, cliente y contexto.</small></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div><label class="block text-xs uppercase font-bold mb-1">URL Previsualización</label><input type="url" name="previewSrc" class="w-full border-b border-black p-2 bg-transparent text-xs font-mono" required><small class="upload-hint">URL HTTPS directa al archivo. Para video: loop de 5–10 s, sin audio, idealmente menos de 5 MB. Para foto: WebP o JPG.</small></div>
-                <div><label class="block text-xs uppercase font-bold mb-1">URL Caja de Luz</label><input type="url" name="lightboxSrc" class="w-full border-b border-black p-2 bg-transparent text-xs font-mono" required><small class="upload-hint">URL HTTPS directa al master de visualización. MP4 H.264, 1080p recomendado; fotografía optimizada en su proporción original.</small></div>
+                <div><label class="block text-xs uppercase font-bold mb-1">URL Previsualización</label><input type="url" name="previewSrc" class="w-full border-b border-black p-2 bg-transparent text-xs font-mono"><small class="upload-hint">URL HTTPS directa al archivo, no al reproductor Vimeo/YouTube. Video: loop MP4 de 5–10 s, sin audio. También podés usar JPG/WebP.</small></div>
+                <div><label class="block text-xs uppercase font-bold mb-1">URL de reproducción</label><input type="url" name="lightboxSrc" class="w-full border-b border-black p-2 bg-transparent text-xs font-mono" required><small class="upload-hint">Enlace público a Vimeo/YouTube (con permiso de inserción) o MP4 directo. Para fotografía, URL directa.</small></div>
             </div>
-            <button type="submit" class="w-full bg-black text-white p-4 uppercase font-bold text-sm hover:bg-zinc-800">Publicar Pieza →</button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><label>Miniatura / poster (opcional)<input type="url" name="posterSrc" class="block w-full border p-2" placeholder="https://..."></label><label>Cliente<input name="cliente" class="block w-full border p-2"></label><label>Agencia<input name="agencia" class="block w-full border p-2"></label><label>Créditos<textarea name="creditos" class="block w-full border p-2" rows="2"></textarea></label></div><label class="flex items-center gap-3"><input type="checkbox" name="visible" checked> Visible en la web</label><p class="upload-hint" id="projectEditStatus">Nueva pieza · Se guardará en desarrollo.</p><button type="submit" class="w-full bg-black text-white p-4 uppercase font-bold text-sm hover:bg-zinc-800">Guardar pieza →</button><button type="button" id="cancelProjectEdit" hidden class="border w-full">Cancelar edición</button>
         </form>
     </div>
 
@@ -75,9 +75,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
 
         <!-- Bloque A: Textos -->
         <form id="infoTextosForm" class="border border-black p-6 bg-[#FAF9F6] space-y-4 mb-8">
-            <h3 class="text-xs uppercase tracking-widest font-black">// Textos y Manifiesto</h3>
-            <div><label class="block text-xs uppercase font-bold mb-2">Frase Destacada</label><input type="text" id="info-textoDestacado" class="w-full border border-black p-3 bg-white text-sm font-bold" required></div>
-            <div><label class="block text-xs uppercase font-bold mb-2">Manifiesto Conceptual</label><textarea id="info-textoManifiesto" rows="3" class="w-full border border-black p-3 bg-white text-sm resize-none" required></textarea></div>
+            <p class="upload-hint">Estos campos corresponden a la Home y Studio actuales. Los saltos de línea de los títulos se conservan.</p><div id="webCopyFields" class="grid gap-4"></div>
             <button type="submit" class="bg-black text-white px-4 py-3 uppercase font-bold text-[10px] hover:bg-zinc-800">Guardar Textos</button>
         </form>
 
@@ -145,14 +143,15 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             const method = (options.method || 'GET').toUpperCase();
             if (String(url) === API_BASE+'/api/admin/validate' && method === 'POST' && location.origin === API_BASE) return originalFetch(url,options);
             if (method === 'GET' || method === 'HEAD') return originalFetch(url, options);
-            if (String(url)===API_BASE+'/api/info' && method==='POST' && location.origin===API_BASE){try{const p=JSON.parse(options.body);if(Object.keys(p).length===1&&Array.isArray(p.crew)){const token=document.getElementById('adminToken').value.trim();return originalFetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});}}catch{}return new Response('{}',{status:403});}
-            if (!((String(url) === API_BASE+'/api/colores' && method === 'POST') || (String(url) === API_BASE+'/api/proyectos' && ['POST','PUT'].includes(method))) || location.origin !== API_BASE) return new Response('{}',{status:403});
+            const allowed=(String(url)===API_BASE+'/api/info'&&method==='POST')||(String(url)===API_BASE+'/api/redes'&&method==='POST')||(String(url)===API_BASE+'/api/colores'&&method==='POST')||(String(url)===API_BASE+'/api/proyectos'&&['POST','PUT'].includes(method));
+            if(!allowed||location.origin!==API_BASE||!document.body.classList.contains('cms-unlocked'))return new Response('{}',{status:403});
+            if(String(url)===API_BASE+'/api/info'){try{const p=JSON.parse(options.body);if(Object.keys(p).length!==1||!['crew','logos','webCopy','webCapabilities'].includes(Object.keys(p)[0]))throw Error();}catch{return new Response('{}',{status:400});}}
             const token = document.getElementById('adminToken').value.trim();
             if (!token) return new Response('{}',{status:401});
             return originalFetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});
         };
 
-        function agregarIntegranteRow(foto, nombre, cargo, bio, fotoModo='color') {
+        function agregarIntegranteRow(foto, nombre, cargo, bio, fotoModo='color', visible=true) {
             const wrapper = document.getElementById('crewWrapper');
             const row = document.createElement('div');
             row.className = "crew-item-row border border-zinc-400 p-4 bg-white grid grid-cols-1 md:grid-cols-3 gap-4";
@@ -160,22 +159,28 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
                 <div class="space-y-2 col-span-1 md:col-span-2">
                     <input type="text" value="" class="crew-nombre w-full border-b border-zinc-400 text-xs font-bold p-1" placeholder="Nombre" required>
                     <input type="text" value="" class="crew-cargo w-full border-b border-zinc-400 text-xs p-1" placeholder="Cargo" required>
-                    <input type="url" value="" class="crew-foto w-full border-b border-zinc-400 text-[10px] font-mono p-1" placeholder="URL Foto" required>
+                    <input type="url" value="" class="crew-foto w-full border-b border-zinc-400 text-[10px] font-mono p-1" placeholder="URL Foto (opcional)">
                 </div>
                 <div class="flex flex-col justify-between">
                     <textarea class="crew-bio w-full border border-zinc-300 p-2 text-xs resize-none flex-grow" rows="3" placeholder="Bio..." required></textarea>
                     <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-600 text-[9px] font-bold uppercase mt-2 hover:underline">Remover</button>
                 </div>`;
-            row.querySelector(".crew-nombre").value=nombre||"";row.querySelector(".crew-cargo").value=cargo||"";row.querySelector(".crew-foto").value=foto||"";row.querySelector(".crew-bio").value=bio||"";const label=document.createElement("label");label.textContent="Tratamiento de fotografía";const select=document.createElement("select");select.className="crew-mode w-full border p-2";select.add(new Option("Color original","color"));select.add(new Option("Blanco y negro","bw"));select.value=fotoModo==="bw"?"bw":"color";label.append(select);row.firstElementChild.append(label);wrapper.appendChild(row);
+            row.querySelector(".crew-nombre").value=nombre||"";row.querySelector(".crew-cargo").value=cargo||"";row.querySelector(".crew-foto").value=foto||"";row.querySelector(".crew-bio").value=bio||"";const label=document.createElement("label");label.textContent="Tratamiento de fotografía";const select=document.createElement("select");select.className="crew-mode w-full border p-2";select.add(new Option("Color original","color"));select.add(new Option("Blanco y negro","bw"));select.value=fotoModo==="bw"?"bw":"color";label.append(select);row.firstElementChild.append(label);const visibility=document.createElement('label');visibility.className='flex items-center gap-2';const check=document.createElement('input');check.type='checkbox';check.className='crew-visible';check.checked=visible!==false;visibility.append(check,document.createTextNode('Visible en la web'));row.firstElementChild.append(visibility);wrapper.appendChild(row);
         }
 
+        const copyFields=[{"key":"heroTitle","label":"Home · Título","value":"Corazón de productora.\nAlma de agencia."},{"key":"heroCopy","label":"Home · Bajada","value":"Si necesitás llevar una idea a pantalla o adaptar una campaña a varios formatos y mercados, armamos el equipo y resolvemos cada etapa: creatividad, rodaje y postproducción."},{"key":"approachCopy","label":"Home · Proceso","value":"La mejor decisión de producción es la que nadie nota porque lo que se ve es exactamente lo que tenía que ser."},{"key":"peopleCopy","label":"Home · Presentación del equipo","value":"Un núcleo de profesionales y una red de talentos especializados. Desde Buenos Aires, articulamos equipos a medida para proyectos locales e internacionales."},{"key":"experienceCopy","label":"Home · Trayectoria","value":"Trabajamos en el cruce entre publicidad, industria y comunicación corporativa. Estas son algunas de las marcas que forman parte de la trayectoria profesional de nuestro equipo."},{"key":"studioTitle","label":"Studio · Título","value":"Distintas miradas.\nUna forma de hacer."},{"key":"studioCopy","label":"Studio · Presentación","value":"W&V nace del recorrido de Ale, Nahuel y Joako y se construye junto a una comunidad de profesionales de toda Latinoamérica. Nos une una manera de entender la producción, la creatividad y el trabajo colectivo. Creemos que producir también es crear."},{"key":"collectiveCopy","label":"Studio · Estructura","value":"Integramos talento, experiencia y tecnología en una estructura de producción con alcance regional."},{"key":"workCopy","label":"Studio · How we work","value":"Nuestra mirada latinoamericana nos permite definir dónde y cómo resolver cada etapa del proyecto. Elegimos el talento y los recursos de cada mercado según lo que pide la pieza, con una misma dirección de producción."},{"key":"territoryCopy","label":"Studio · Territorio","value":"Compartimos una cultura, una sensibilidad y una manera de resolver. Trabajamos desde Latinoamérica, conectando profesionales y construyendo proyectos que trascienden fronteras."},{"key":"contactCopy","label":"Contacto · Bajada","value":"Pensemos juntos cómo hacerlo."}];
+        const defaultsCapabilities=[{"titulo":"Creative","descripcion":"Concepto, guion y desarrollo creativo para marcas y agencias."},{"titulo":"Production","descripcion":"Publicidad, branded content, cine y comunicación corporativa."},{"titulo":"Post","descripcion":"Montaje, color, sonido, VFX, animación y adaptaciones para distintos mercados y formatos."},{"titulo":"Lab","descripcion":"Experimentación visual, inteligencia artificial y nuevas herramientas de producción."}];
+        const copyRoot=document.getElementById('webCopyFields');
+        for(const item of copyFields){const l=document.createElement('label');l.className='block text-sm font-bold';l.textContent=item.label;const t=document.createElement('textarea');t.id='copy-'+item.key;t.rows=item.key.endsWith('Title')?2:3;t.required=true;t.maxLength=1500;t.className='block w-full border p-3 font-normal';t.value=item.value;l.append(t);copyRoot.append(l);}
+        const formState={info:false,colores:false,redes:false};
+        function enableForms(group,enabled){const ids=group==='info'?['infoTextosForm','infoLogosForm','infoServiciosForm','infoCrewForm']:group==='colores'?['colorForm']:['redesForm'];for(const id of ids){const b=document.querySelector('#'+id+' [type=submit]');b.disabled=!enabled;b.title=enabled?'':'Esperando la carga de datos';}}
+        Object.keys(formState).forEach(k=>enableForms(k,false));
         async function cargarDatos() {
             try {
                 const resInfo = await fetch(`${API_BASE}/api/info`);
-                const info = await resInfo.json();
+                if(!resInfo.ok)throw Error('Info HTTP '+resInfo.status);const info = await resInfo.json();
                 if (info) {
-                    document.getElementById('info-textoDestacado').value = info.textoDestacado || '';
-                    document.getElementById('info-textoManifiesto').value = info.textoManifiesto || '';
+                    for(const item of copyFields){document.getElementById('copy-'+item.key).value=info.webCopy?.[item.key]||item.value;}
                     
                     if (info.logos && Array.isArray(info.logos)) {
                         document.getElementById('info-logos').value = info.logos.join('\n');
@@ -183,8 +188,8 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
                         document.getElementById('info-logos').value = '';
                     }
 
-                    if (info.servicios && Array.isArray(info.servicios)) { 
-                        info.servicios.forEach((s, i) => { 
+                    { 
+                        const items=Array.isArray(info.webCapabilities)?info.webCapabilities:defaultsCapabilities;items.forEach((s, i) => { 
                             if(document.getElementById(`serv-tit-${i}`)) document.getElementById(`serv-tit-${i}`).value = s.titulo || ''; 
                             if(document.getElementById(`serv-desc-${i}`)) document.getElementById(`serv-desc-${i}`).value = s.descripcion || ''; 
                         }); 
@@ -192,13 +197,14 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
 
                     if (info.crew && Array.isArray(info.crew)) { 
                         document.getElementById('crewWrapper').innerHTML = ''; 
-                        info.crew.forEach(c => agregarIntegranteRow(c.foto, c.nombre, c.cargo, c.bio, c.fotoModo)); 
+                        info.crew.forEach(c => agregarIntegranteRow(c.foto, c.nombre, c.cargo, c.bio, c.fotoModo, c.visible)); 
                     }
                 }
 
+                formState.info=true;enableForms('info',true);
                 // Paletas Cromáticas
                 const resColores = await fetch(`${API_BASE}/api/colores`);
-                const paletas = await resColores.json();
+                if(!resColores.ok)throw Error('Paletas HTTP '+resColores.status);const paletas = await resColores.json();
                 if(Array.isArray(paletas)){
                     paletas.forEach((p, i) => {
                         const ic = document.querySelector(`input[name="claro_${i}"]`);
@@ -207,17 +213,19 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
                     });
                 }
 
+                formState.colores=true;enableForms('colores',true);
                 // Redes
                 const resRedes = await fetch(`${API_BASE}/api/redes`);
-                const redes = await resRedes.json();
+                if(!resRedes.ok)throw Error('Redes HTTP '+resRedes.status);const redes = await resRedes.json();
                 if (redes) {
                     if (redes.instagram) document.getElementById('link-instagram').value = redes.instagram;
                     if (redes.behance) document.getElementById('link-behance').value = redes.behance;
                     if (redes.linkedin) document.getElementById('link-linkedin').value = redes.linkedin;
                     if (redes.twitter) document.getElementById('link-twitter').value = redes.twitter;
                 }
+                formState.redes=true;enableForms('redes',true);
             } catch (e) { 
-                console.error("Freno de seguridad de precarga activo:", e); 
+                document.getElementById('loadNotice').textContent='No se pudieron cargar todos los módulos. Recargá la página antes de guardar. '+e.message;console.error('Precarga:',e); 
             }
         }
 
@@ -228,15 +236,25 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             } catch (e) { alert('Error conectando al servidor de Render.'); }
         }
 
-        document.getElementById('infoTextosForm').addEventListener('submit', (e) => { e.preventDefault(); guardarBloqueInfo({ textoDestacado: document.getElementById('info-textoDestacado').value, textoManifiesto: document.getElementById('info-textoManifiesto').value }, 'Textos'); });
+        document.getElementById('infoTextosForm').addEventListener('submit', (e) => { e.preventDefault(); guardarBloqueInfo({webCopy:Object.fromEntries(copyFields.map(x=>[x.key,document.getElementById('copy-'+x.key).value.trim()]))}, 'Textos web'); });
         document.getElementById('infoLogosForm').addEventListener('submit', (e) => { e.preventDefault(); guardarBloqueInfo({ logos: document.getElementById('info-logos').value.split('\n').map(l=>l.trim()).filter(l=>l!=="") }, 'Logos'); });
-        document.getElementById('infoServiciosForm').addEventListener('submit', (e) => { e.preventDefault(); const s = []; for(let i=0; i<4; i++) s.push({ titulo: document.getElementById(`serv-tit-${i}`).value, descripcion: document.getElementById(`serv-desc-${i}`).value }); guardarBloqueInfo({ servicios: s }, 'Services'); });
-        document.getElementById('infoCrewForm').addEventListener('submit', (e) => { e.preventDefault(); const c = []; document.querySelectorAll('.crew-item-row').forEach(row => c.push({ nombre: row.querySelector('.crew-nombre').value, cargo: row.querySelector('.crew-cargo').value, foto: row.querySelector('.crew-foto').value, bio: row.querySelector('.crew-bio').value, fotoModo: row.querySelector('.crew-mode').value })); guardarBloqueInfo({ crew: c }, 'Staff Técnico (Crew)'); });
+        document.getElementById('infoServiciosForm').addEventListener('submit', (e) => { e.preventDefault(); const s = []; for(let i=0; i<4; i++) s.push({ titulo: document.getElementById(`serv-tit-${i}`).value, descripcion: document.getElementById(`serv-desc-${i}`).value }); if(s.some(x=>!x.titulo.trim()||!x.descripcion.trim()))return alert('Completá los cuatro títulos y descripciones.');guardarBloqueInfo({ webCapabilities: s }, 'Capabilities'); });
+        document.getElementById('infoCrewForm').addEventListener('submit', (e) => { e.preventDefault(); const c = []; document.querySelectorAll('.crew-item-row').forEach(row => c.push({ nombre: row.querySelector('.crew-nombre').value, cargo: row.querySelector('.crew-cargo').value, foto: row.querySelector('.crew-foto').value, bio: row.querySelector('.crew-bio').value, fotoModo: row.querySelector('.crew-mode').value,visible:row.querySelector('.crew-visible').checked })); guardarBloqueInfo({ crew: c }, 'Staff Técnico (Crew)'); });
 
-        document.getElementById('cmsForm').addEventListener('submit', async (e) => {
-            e.preventDefault(); const data = Object.fromEntries(new FormData(e.target));
-            const res = await fetch(`${API_BASE}/api/proyectos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-            if (res.ok) { alert('¡Pieza publicada con éxito!'); e.target.reset(); loadInventory(); } else alert('No se guardó: HTTP '+res.status);
+        const projectForm=document.getElementById('cmsForm');let editingIndex=-1,inventoryReady=false,inventoryDirty=false,inventoryRevision='';
+        const projectKeys=['seccion','tipo','ratio','tag','titulo','descripcion','previewSrc','lightboxSrc','posterSrc','cliente','agencia','creditos'];
+        const projectSubmit=projectForm.querySelector('[type=submit]');projectSubmit.disabled=true;
+        function resetProjectEditor(){editingIndex=-1;projectForm.reset();projectForm.elements.visible.checked=true;document.getElementById('projectEditStatus').textContent='Nueva pieza · Se guardará en desarrollo.';document.getElementById('cancelProjectEdit').hidden=true;}
+        document.getElementById('cancelProjectEdit').onclick=resetProjectEditor;
+        function editProject(i){if(!inventoryReady||inventoryDirty)return alert('Guardá primero los cambios del inventario.');const p=inventory[i];if(!p)return;editingIndex=i;for(const k of projectKeys){const input=projectForm.elements[k];let value=p[k]||'';if(k==='tipo'&&value==='foto')value='image';input.value=value;}projectForm.elements.visible.checked=p.visible!==false;document.getElementById('projectEditStatus').textContent='Editando: '+(p.titulo||'Sin título');document.getElementById('cancelProjectEdit').hidden=false;projectForm.scrollIntoView({block:'start',behavior:'smooth'});projectForm.elements.titulo.focus({preventScroll:true});}
+        projectForm.addEventListener('submit',async e=>{
+            e.preventDefault();if(!inventoryReady||inventoryDirty)return alert('Cargá y guardá el inventario antes de editar piezas.');
+            const data=Object.fromEntries(projectKeys.map(k=>[k,projectForm.elements[k].value.trim()]));
+            data.visible=projectForm.elements.visible.checked;data.tag=data.tag.toUpperCase();if(data.tag==='RELL')data.tag='REEL';
+            if(!data.titulo||!data.tag||!data.descripcion||!data.lightboxSrc)return alert('Completá título, categoría, descripción y reproducción.');
+            const idx=editingIndex;if(idx>=0&&!inventory[idx])return alert('La pieza no está disponible. Recargá el inventario.');
+            projectSubmit.disabled=true;
+            try{const body=idx>=0?inventory.map((p,i)=>i===idx?{...p,...data}:p):data;const res=await fetch(API_BASE+'/api/proyectos',{method:idx>=0?'PUT':'POST',headers:{'Content-Type':'application/json',...(idx>=0&&inventoryRevision?{'If-Match':inventoryRevision}:{})},body:JSON.stringify(body)});if(!res.ok)throw Error(res.status===409?'Otro usuario modificó el inventario. Recargá para revisar los cambios.':'HTTP '+res.status);resetProjectEditor();await loadInventory();alert('Pieza guardada en desarrollo.');}catch(e){alert('No se guardó: '+e.message);}finally{projectSubmit.disabled=!inventoryReady;}
         });
 
         document.getElementById('colorForm').addEventListener('submit', async (e) => {
@@ -246,12 +264,12 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
         
         document.getElementById('redesForm').addEventListener('submit', async (e) => {
             e.preventDefault(); const p = Object.fromEntries(new FormData(e.target).entries());
-            await fetch(`${API_BASE}/api/redes`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p) }); alert('¡Enlaces de redes sociales guardados!');
+            try{const res=await fetch(`${API_BASE}/api/redes`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p) });if(!res.ok)throw Error('HTTP '+res.status);alert('¡Enlaces de redes sociales guardados!');}catch(e){alert('No se guardaron las redes: '+e.message);}
         });
 
-        document.querySelectorAll('button[type="submit"]').forEach(b=>{if(b.closest('#infoCrewForm')||b.closest('#gateForm')||b.closest('#colorForm')||b.closest('#cmsForm'))return;b.disabled=true;b.title='Escritura deshabilitada en desarrollo';b.style.opacity='.45';});
+        
         async function loadInventory(){
-          const status=document.getElementById('projectStatus');
+          const status=document.getElementById('projectStatus');inventoryReady=false;projectSubmit.disabled=true;
           try {
             const res=await fetch(API_BASE+'/api/proyectos');
             if(!res.ok) throw Error('HTTP '+res.status);
@@ -260,22 +278,24 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             status.textContent=data.length+' proyectos registrados';
             const root=document.getElementById('projectRows');
             root.replaceChildren();
-            inventory = data; renderInventory();
+            inventory=data;inventoryRevision=res.headers.get('ETag')||'';inventoryReady=true;inventoryDirty=false;projectSubmit.disabled=false;renderInventory();
           } catch(e){status.textContent='No se pudo consultar el portfolio: '+e.message;}
         }
         let inventory=[];
         function renderInventory(){const root=document.getElementById('projectRows');root.replaceChildren();inventory.forEach((p,i)=>{
               const row=document.createElement('div');row.className='grid grid-cols-4 gap-3 border-t border-black py-4 text-xs';
-              [String(i+1).padStart(2,'0'),p.titulo||'Sin título',p.tipo||'—',p.ratio||'—'].forEach(v=>{const el=document.createElement('span');el.textContent=v;row.appendChild(el);});
+              [String(i+1).padStart(2,'0'),(p.titulo||'Sin título')+(p.visible===false?' · OCULTO':''),p.tipo||'—',p.ratio||'—'].forEach(v=>{const el=document.createElement('span');el.textContent=v;row.appendChild(el);});
               const actions=document.createElement('div');actions.className='col-span-4 flex flex-wrap gap-3';
               function action(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.className='border border-black px-3 py-2';b.onclick=fn;actions.appendChild(b);}
-              action('Editar',()=>{const form=document.createElement('div');form.className='col-span-4 grid gap-2';const draft={...p};for(const key of ['titulo','tag','descripcion','previewSrc','lightboxSrc','ratio','tipo','seccion']){const l=document.createElement('label');l.textContent=key;const input=document.createElement('input');input.className='block w-full border p-2';input.value=draft[key]||'';input.oninput=()=>draft[key]=input.value;l.appendChild(input);form.appendChild(l);}const b=document.createElement('button');b.textContent='Aplicar edición';b.onclick=()=>{inventory[i]=draft;renderInventory();};form.appendChild(b);row.appendChild(form);});
-              action('↑',()=>{if(i>0){[inventory[i-1],inventory[i]]=[inventory[i],inventory[i-1]];renderInventory();}});
-              action('↓',()=>{if(i<inventory.length-1){[inventory[i+1],inventory[i]]=[inventory[i],inventory[i+1]];renderInventory();}});
-              action('Eliminar',()=>{if(confirm('Quitar esta pieza del borrador?')){inventory.splice(i,1);renderInventory();}});
-              row.appendChild(actions);root.appendChild(row);
+              function draftChange(fn){if(editingIndex!==-1)return alert('Terminá o cancelá la edición de la pieza primero.');fn();inventoryDirty=true;document.getElementById('projectStatus').textContent='Borrador del inventario · cambios sin guardar';renderInventory();}
+               action('Editar',()=>editProject(i));
+               action('↑',()=>{if(i>0)draftChange(()=>{[inventory[i-1],inventory[i]]=[inventory[i],inventory[i-1]];});});
+               action('↓',()=>{if(i<inventory.length-1)draftChange(()=>{[inventory[i+1],inventory[i]]=[inventory[i],inventory[i+1]];});});
+               action(p.visible===false?'Mostrar':'Ocultar',()=>draftChange(()=>{inventory[i]={...p,visible:p.visible===false};}));
+               action('Eliminar',()=>{if(confirm('Quitar esta pieza del borrador?'))draftChange(()=>inventory.splice(i,1));});
+               row.appendChild(actions);root.appendChild(row);
             });
-            const save=document.createElement('button');save.textContent='Guardar cambios del portfolio';save.className='bg-black text-white p-3 mt-4';save.onclick=async()=>{if(!confirm('Guardar el portfolio de desarrollo?'))return;try{const res=await fetch(API_BASE+'/api/proyectos',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(inventory)});if(!res.ok)throw Error('HTTP '+res.status);alert('Portfolio guardado');loadInventory();}catch(e){alert('No se guardó: '+e.message);}};root.appendChild(save);
+            const save=document.createElement('button');save.textContent='Guardar cambios del portfolio';save.className='bg-black text-white p-3 mt-4';save.disabled=!inventoryDirty;save.onclick=async()=>{if(editingIndex!==-1||!inventoryDirty||!confirm('Guardar el portfolio de desarrollo?'))return;save.disabled=true;try{const res=await fetch(API_BASE+'/api/proyectos',{method:'PUT',headers:{'Content-Type':'application/json',...(inventoryRevision?{'If-Match':inventoryRevision}:{})},body:JSON.stringify(inventory)});if(!res.ok)throw Error(res.status===409?'Otro usuario modificó el inventario. Recargá para revisar los cambios.':'HTTP '+res.status);alert('Portfolio guardado');loadInventory();}catch(e){alert('No se guardó: '+e.message);save.disabled=false;}};root.appendChild(save);
         }
         cargarDatos();
         loadInventory();
@@ -285,6 +305,6 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
 </script><script>
 (()=>{const nav=document.getElementById('cmsNav'),workspace=document.getElementById('cmsWorkspace');if(!nav||!workspace)return;const layout=document.createElement('div');layout.id='cmsLayout';const content=document.createElement('div');content.id='cmsContent';const nodes=[...document.body.children].filter(e=>!['SCRIPT','STYLE','LINK'].includes(e.tagName)&&!e.hidden&&e.id!=='cmsGate');layout.append(nav,content);for(const node of nodes){if(node!==nav)content.append(node);}document.body.append(layout);document.body.classList.add('cms-layout-ready');})();
 </script><script>
-(()=>{const gate=document.getElementById('cmsGate'),form=document.getElementById('gateForm'),token=document.getElementById('adminToken'),status=document.getElementById('gateStatus'),layout=document.getElementById('cmsLayout');document.body.append(gate);if(layout)layout.inert=true;form.querySelector('button').disabled=false;form.addEventListener('submit',async e=>{e.preventDefault();status.textContent='Validando…';const b=form.querySelector('button');b.disabled=true;try{const res=await originalFetch(API_BASE+'/api/admin/validate',{method:'POST',headers:{Authorization:'Bearer '+token.value.trim()}});if(!res.ok)throw Error(res.status===401?'Clave incorrecta.':'No se pudo validar el acceso ('+res.status+').');document.body.classList.add('cms-unlocked');gate.hidden=true;if(layout)layout.inert=false;document.getElementById('cmsMenuToggle')?.focus();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});document.getElementById('cmsLock')?.addEventListener('click',()=>{token.value='';status.textContent='';gate.hidden=false;document.body.classList.remove('cms-unlocked');if(layout)layout.inert=true;token.focus();});const list=document.getElementById('info-logos'),url=document.getElementById('logoUrl'),cards=document.getElementById('logoCards');let last=null;function values(){return list.value.split('\n').map(s=>s.trim()).filter(Boolean);}function render(){last=list.value;cards.replaceChildren();values().forEach((v,i)=>{const row=document.createElement('div');row.className='logo-row';const img=document.createElement('img');img.alt='Logo '+(i+1);try{if(new URL(v).protocol==='https:')img.src=v;}catch{}const label=document.createElement('span');label.textContent=v;const b=document.createElement('button');b.type='button';b.textContent='Quitar';b.onclick=()=>{const a=values();a.splice(i,1);list.value=a.join('\n');render();};row.append(img,label,b);cards.append(row);});}document.getElementById('logoAdd').onclick=()=>{try{const v=new URL(url.value.trim());if(v.protocol!=='https:')throw Error();list.value=[...values(),v.href].join('\n');url.value='';render();}catch{alert('Ingresá una URL HTTPS válida.');}};render();setInterval(()=>{if(list.value!==last)render();},500);})();
+(()=>{const gate=document.getElementById('cmsGate'),form=document.getElementById('gateForm'),token=document.getElementById('adminToken'),status=document.getElementById('gateStatus'),layout=document.getElementById('cmsLayout');document.body.append(gate);if(layout)layout.inert=true;form.querySelector('button').disabled=false;form.addEventListener('submit',async e=>{e.preventDefault();status.textContent='Validando…';const b=form.querySelector('button');b.disabled=true;try{const res=await originalFetch(API_BASE+'/api/admin/validate',{method:'POST',headers:{Authorization:'Bearer '+token.value.trim()}});if(!res.ok)throw Error(res.status===401?'Clave incorrecta.':'No se pudo validar el acceso ('+res.status+').');document.body.classList.add('cms-unlocked');gate.hidden=true;if(layout)layout.inert=false;document.getElementById('cmsMenuToggle')?.focus();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});document.getElementById('cmsLock')?.addEventListener('click',()=>{if(inventoryDirty&&!confirm('Hay cambios sin guardar. ¿Cerrar el acceso y descartarlos?'))return;resetProjectEditor();if(inventoryDirty)loadInventory();token.value='';status.textContent='';gate.hidden=false;document.body.classList.remove('cms-unlocked');if(layout)layout.inert=true;token.focus();});const list=document.getElementById('info-logos'),url=document.getElementById('logoUrl'),cards=document.getElementById('logoCards');let last=null;function values(){return list.value.split('\n').map(s=>s.trim()).filter(Boolean);}function render(){last=list.value;cards.replaceChildren();values().forEach((v,i)=>{const row=document.createElement('div');row.className='logo-row';const img=document.createElement('img');img.alt='Logo '+(i+1);try{if(new URL(v).protocol==='https:')img.src=v;}catch{}const label=document.createElement('span');label.textContent=v;const b=document.createElement('button');b.type='button';b.textContent='Quitar';b.onclick=()=>{const a=values();a.splice(i,1);list.value=a.join('\n');render();};row.append(img,label,b);cards.append(row);});}document.getElementById('logoAdd').onclick=()=>{try{const v=new URL(url.value.trim());if(v.protocol!=='https:')throw Error();list.value=[...values(),v.href].join('\n');url.value='';render();}catch{alert('Ingresá una URL HTTPS válida.');}};render();setInterval(()=>{if(list.value!==last)render();},500);})();
 </script></body>
 </html>

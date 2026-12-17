@@ -23,7 +23,7 @@ const pathContacto = path.join(DATA_DIR, 'contactos.json'); // ? Archivo para gu
 app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, If-Match');
     if (req.method === 'OPTIONS') {
         return res.sendStatus(200);
     }
@@ -65,88 +65,42 @@ const defaultInfo = {
 };
 
 // Rutas de API
-app.get('/api/info', (req, res) => {
-    fs.readFile(pathInfo, 'utf8', (err, data) => {
-        if (err) {
-            fs.writeFile(pathInfo, JSON.stringify(defaultInfo, null, 2), () => {});
-            return res.json(defaultInfo);
-        }
-        try {
-            const parsed = JSON.parse(data || '{}');
-            res.json({ ...defaultInfo, ...parsed });
-        } catch(e) { res.json(defaultInfo); }
-    });
-});
+app.get('/api/info',(req,res)=>{try{const info=readJson(pathInfo,{});if(!isRecord(info))throw Error('Invalid stored info');res.json({...defaultInfo,...info});}catch(err){writeFailure(res,err);}});
+
+// Development CMS: atomic writes and truthful error responses.
+function readJson(file, fallback) {
+    try { return JSON.parse(fs.readFileSync(file, 'utf8')); }
+    catch (err) { if (err.code === 'ENOENT') return fallback; throw err; }
+}
+function saveJson(file, value) {
+    const tmp = file + '.' + crypto.randomUUID() + '.tmp';
+    try { fs.writeFileSync(tmp, JSON.stringify(value, null, 2), {flag:'wx'}); fs.renameSync(tmp, file); }
+    catch (err) { try { fs.unlinkSync(tmp); } catch {} throw err; }
+}
+function writeFailure(res, err) { console.error('CMS storage:', err.message); return res.status(500).json({error:'Storage failed'}); }
+const isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const validProject = p => isRecord(p) && typeof p.titulo === 'string' && !!p.titulo.trim();
+function revision(value) { return '"' + crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex') + '"'; }
 
 app.post('/api/info', (req, res) => {
-    fs.readFile(pathInfo, 'utf8', (err, data) => {
-        let currentInfo = {};
-        if (!err && data) { try { currentInfo = JSON.parse(data); } catch(e) {} }
-        const newInfo = { ...defaultInfo, ...currentInfo, ...req.body };
-        fs.writeFile(pathInfo, JSON.stringify(newInfo, null, 2), (writeErr) => {
-            if (writeErr) return res.status(500).json({ error: "Error" });
-            res.status(200).json({ success: true });
-        });
-    });
+    const body=req.body;
+    if(!isRecord(body)) return res.status(400).json({error:'Invalid info'});
+    if('webCopy' in body && (!isRecord(body.webCopy) || Object.values(body.webCopy).some(v=>typeof v!=='string'||v.length>1500))) return res.status(400).json({error:'Invalid copy'});
+    if('webCapabilities' in body && (!Array.isArray(body.webCapabilities)||body.webCapabilities.length!==4||body.webCapabilities.some(v=>!isRecord(v)||typeof v.titulo!=='string'||typeof v.descripcion!=='string'||!v.titulo.trim()||!v.descripcion.trim()))) return res.status(400).json({error:'Invalid capabilities'});
+    if('logos' in body && (!Array.isArray(body.logos)||body.logos.some(v=>typeof v!=='string'))) return res.status(400).json({error:'Invalid logos'});
+    if('crew' in body && (!Array.isArray(body.crew)||body.crew.some(v=>!isRecord(v)||typeof v.nombre!=='string'))) return res.status(400).json({error:'Invalid crew'});
+    try { const old=readJson(pathInfo,{});if(!isRecord(old))throw Error('Invalid stored info');saveJson(pathInfo,{...defaultInfo,...old,...body});res.json({success:true}); } catch(err){writeFailure(res,err);}
 });
 
-app.get('/api/redes', (req, res) => {
-    fs.readFile(pathRedes, 'utf8', (err, data) => {
-        if (err) return res.json({ instagram: "", behance: "", linkedin: "", twitter: "" });
-        res.json(JSON.parse(data || '{}'));
-    });
-});
-app.post('/api/redes', (req, res) => {
-    fs.writeFile(pathRedes, JSON.stringify(req.body, null, 2), () => res.json({ success: true }));
-});
+app.get('/api/redes', (req,res)=>{try{res.json(readJson(pathRedes,{instagram:'',behance:'',linkedin:'',twitter:''}));}catch(err){writeFailure(res,err);}});
+app.post('/api/redes', (req,res)=>{if(!isRecord(req.body)||Object.values(req.body).some(v=>typeof v!=='string'))return res.status(400).json({error:'Invalid URLs'});try{saveJson(pathRedes,req.body);res.json({success:true});}catch(err){writeFailure(res,err);}});
+app.get('/api/colores', (req,res)=>{try{res.json(readJson(pathColores,[{claro:'#FAF9F6',oscuro:'#1A1A1A'}]));}catch(err){writeFailure(res,err);}});
+app.post('/api/colores', (req,res)=>{if(!Array.isArray(req.body)||req.body.some(p=>!isRecord(p)||!/^#[0-9a-f]{6}$/i.test(p.claro)||!/^#[0-9a-f]{6}$/i.test(p.oscuro)))return res.status(400).json({error:'Invalid colors'});try{saveJson(pathColores,req.body);res.json({success:true});}catch(err){writeFailure(res,err);}});
 
-app.get('/api/colores', (req, res) => {
-    fs.readFile(pathColores, 'utf8', (err, data) => {
-        if (err) return res.json([{ claro: "#FAF9F6", oscuro: "#1A1A1A" }]);
-        res.json(JSON.parse(data || '[]'));
-    });
-});
-app.post('/api/colores', (req, res) => {
-    fs.writeFile(pathColores, JSON.stringify(req.body, null, 2), () => res.json({ success: true }));
-});
-
-app.get('/api/proyectos', (req, res) => {
-    fs.readFile(pathProyectos, 'utf8', (err, data) => res.json(JSON.parse(data || '[]')));
-});
-app.post('/api/proyectos', (req, res) => {
-    fs.readFile(pathProyectos, 'utf8', (err, data) => {
-        let proy = []; if (!err && data) { try { proy = JSON.parse(data); } catch(e){} }
-        proy.push(req.body);
-        fs.writeFile(pathProyectos, JSON.stringify(proy, null, 2), () => res.json({ success: true }));
-    });
-});
-
-app.put('/api/proyectos', (req,res)=>{
-    if (!Array.isArray(req.body) || req.body.some(p=>!p || typeof p!=='object' || typeof p.titulo!=='string')) return res.status(400).json({error:'Invalid projects'});
-    const tmp=pathProyectos+'.'+crypto.randomUUID()+'.tmp';
-    fs.writeFile(tmp,JSON.stringify(req.body,null,2),{flag:'wx'},err=>{
-        if(err) return res.status(500).json({error:'Write failed'});
-        fs.rename(tmp,pathProyectos,err=>{
-            if(err){fs.unlink(tmp,()=>{});return res.status(500).json({error:'Save failed'});}
-            res.json({success:true});
-        });
-    });
-});
-app.delete('/api/proyectos/:index', (req, res) => {
-    const index = parseInt(req.params.index, 10);
-    fs.readFile(pathProyectos, 'utf8', (err, data) => {
-        let proy = []; if (!err && data) { try { proy = JSON.parse(data); } catch(e){} }
-        if (index >= 0 && index < proy.length) {
-            proy.splice(index, 1);
-            fs.writeFile(pathProyectos, JSON.stringify(proy, null, 2), (writeErr) => {
-                if (writeErr) return res.status(500).json({ error: "Error de escritura" });
-                res.json({ success: true });
-            });
-        } else {
-            res.status(400).json({ error: "Índice fuera de rango" });
-        }
-    });
-});
+app.get('/api/proyectos',(req,res)=>{try{const rows=readJson(pathProyectos,[]);if(!Array.isArray(rows))throw Error('Invalid stored projects');res.set('ETag',revision(rows));res.set('Cache-Control','no-store');res.json(rows);}catch(err){writeFailure(res,err);}});
+app.post('/api/proyectos',(req,res)=>{if(!validProject(req.body))return res.status(400).json({error:'Invalid project'});try{const rows=readJson(pathProyectos,[]);if(!Array.isArray(rows))throw Error('Invalid stored projects');rows.push(req.body);saveJson(pathProyectos,rows);res.json({success:true});}catch(err){writeFailure(res,err);}});
+app.put('/api/proyectos',(req,res)=>{if(!Array.isArray(req.body)||req.body.some(p=>!validProject(p)))return res.status(400).json({error:'Invalid projects'});try{const rows=readJson(pathProyectos,[]);if(!Array.isArray(rows))throw Error('Invalid stored projects');const match=req.get('If-Match');if(match&&match!==revision(rows))return res.status(409).json({error:'Inventory changed. Reload before saving.'});saveJson(pathProyectos,req.body);res.json({success:true});}catch(err){writeFailure(res,err);}});
+app.delete('/api/proyectos/:index',(req,res)=>{try{const rows=readJson(pathProyectos,[]);const index=Number(req.params.index);if(!Array.isArray(rows)||!Number.isInteger(index)||index<0||index>=rows.length)return res.status(400).json({error:'Invalid index'});rows.splice(index,1);saveJson(pathProyectos,rows);res.json({success:true});}catch(err){writeFailure(res,err);}});
 
 // ? NUEVA RUTA: Recibir y almacenar datos del formulario de contacto
 app.post('/api/contacto', (req, res) => {
