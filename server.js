@@ -86,10 +86,11 @@ app.post('/api/info', (req, res) => {
     const body=req.body;
     if(!isRecord(body)) return res.status(400).json({error:'Invalid info'});
     if('webCopy' in body && (!isRecord(body.webCopy) || Object.values(body.webCopy).some(v=>typeof v!=='string'||v.length>1500))) return res.status(400).json({error:'Invalid copy'});
+    if('webTerritory' in body){const t=body.webTerritory;const https=v=>{try{return new URL(v).protocol==='https:'}catch{return false;}};if(!isRecord(t)||typeof t.title!=='string'||!t.title.trim()||t.title.length>300||typeof t.description!=='string'||!t.description.trim()||t.description.length>1500||typeof t.image1!=='string'||t.image1.length>2048||!https(t.image1)||typeof t.image2!=='string'||t.image2.length>2048||(t.image2&&!https(t.image2)))return res.status(400).json({error:'Invalid territory'});}
     if('webCapabilities' in body && (!Array.isArray(body.webCapabilities)||body.webCapabilities.length!==4||body.webCapabilities.some(v=>!isRecord(v)||typeof v.titulo!=='string'||typeof v.descripcion!=='string'||!v.titulo.trim()||!v.descripcion.trim()))) return res.status(400).json({error:'Invalid capabilities'});
     if('logos' in body && (!Array.isArray(body.logos)||body.logos.some(v=>typeof v!=='string'))) return res.status(400).json({error:'Invalid logos'});
     if('crew' in body && (!Array.isArray(body.crew)||body.crew.some(v=>!isRecord(v)||typeof v.nombre!=='string'))) return res.status(400).json({error:'Invalid crew'});
-    try { const old=readJson(pathInfo,{});if(!isRecord(old))throw Error('Invalid stored info');saveJson(pathInfo,{...defaultInfo,...old,...body});res.json({success:true}); } catch(err){writeFailure(res,err);}
+    try { const old=readJson(pathInfo,{});if(!isRecord(old))throw Error('Invalid stored info');const next={...defaultInfo,...old,...body};if('webCopy' in body)next.webCopy={...(isRecord(old.webCopy)?old.webCopy:{}),...body.webCopy};saveJson(pathInfo,next);res.json({success:true}); } catch(err){writeFailure(res,err);}
 });
 
 app.get('/api/redes', (req,res)=>{try{res.json(readJson(pathRedes,{instagram:'',behance:'',linkedin:'',twitter:''}));}catch(err){writeFailure(res,err);}});
