@@ -19,30 +19,74 @@ const pathRedes = path.join(DATA_DIR, 'redes.json');
 const pathInfo = path.join(DATA_DIR, 'info.json');
 const pathContacto = path.join(DATA_DIR, 'contactos.json'); // ? Archivo para guardar mensajes
 
-// Puerta de enlace CORS Nativa e Infalible
-app.use((req, res, next) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, If-Match');
-    if (req.method === 'OPTIONS') {
-        return res.sendStatus(200);
+// Security boundary (development only).
+const DEV_ORIGIN='https://wv-studio-dev.onrender.com';
+const publicReads=new Set(['/info','/redes','/colores','/proyectos','/analytics-config']);
+const isRead=method=>method==='GET'||method==='HEAD';
+const isPublicRead=(method,path)=>isRead(method)&&publicReads.has(path);
+app.disable('x-powered-by');
+app.use((req,res,next)=>{
+    res.set({
+        'X-Robots-Tag':'noindex, nofollow',
+        'X-Content-Type-Options':'nosniff',
+        'X-Frame-Options':'DENY',
+        'Referrer-Policy':'strict-origin-when-cross-origin',
+        'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
+        'Content-Security-Policy':"frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+    });
+    if(/^\/admin\.html$/i.test(req.path))res.set('Cache-Control','no-store');
+    next();
+});
+app.use('/api',(req,res,next)=>{
+    const origin=req.get('Origin');
+    const method=req.method==='OPTIONS'?(req.get('Access-Control-Request-Method')||'').toUpperCase():req.method;
+    const publicRead=isPublicRead(method,req.path);
+    res.vary('Origin');
+    if(!publicRead)res.set('Cache-Control','no-store');
+    if(origin && origin!==DEV_ORIGIN && !publicRead)return res.status(403).json({error:'Invalid origin'});
+    if(publicRead || origin===DEV_ORIGIN){
+        res.set('Access-Control-Allow-Origin',publicRead?'*':DEV_ORIGIN);
+        res.set('Access-Control-Allow-Methods',publicRead?'GET, HEAD, OPTIONS':'GET, HEAD, POST, PUT, DELETE, OPTIONS');
+        res.set('Access-Control-Allow-Headers','Content-Type, Authorization, If-Match');
+        res.set('Access-Control-Expose-Headers','ETag');
     }
+    if(req.method==='OPTIONS')return res.sendStatus(204);
     next();
 });
-
-// Development previews must not compete with the future public domain.
-app.use((req,res,next)=>{res.set('X-Robots-Tag','noindex, nofollow');next();});
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+const authFailures=new Map();
+const net=require('node:net');
+function requestKey(req){
+    // Render public ingress passes through Cloudflare. Do not trust arbitrary X-Forwarded-For.
+    const cf=req.get('CF-Connecting-IP');
+    return cf&&net.isIP(cf)?cf:(req.socket.remoteAddress||'unknown');
+}
+function bucket(map,key,now,windowMs){
+    for(const [k,v] of map)if(v.until<=now)map.delete(k);
+    return map.get(key)||{count:0,until:now+windowMs};
+}
 app.use('/api', (req,res,next)=>{
-    if ((['GET','HEAD','OPTIONS'].includes(req.method) && !/^\/contactos(?:\/|$)/.test(req.path)) || (req.method==='POST' && req.path==='/contacto')) return next();
+    // Default deny: only these exact public read paths and the contact form bypass auth.
+    // Express routing is case insensitive; a deny-list for private routes is unsafe.
+    if(isPublicRead(req.method,req.path)||(req.method==='POST'&&req.path==='/contacto'))return next();
     const token=process.env.WV_ADMIN_TOKEN;
-    if (!token) return res.status(503).json({error:'Administrative writes disabled'});
-    const expected=Buffer.from('Bearer '+token);
-    const actual=Buffer.from(req.get('Authorization')||'');
-    if(actual.length!==expected.length || !crypto.timingSafeEqual(actual,expected)) return res.status(401).json({error:'Unauthorized'});
+    if(!token)return res.status(503).json({error:'Administrative access disabled'});
+    const key=requestKey(req),now=Date.now(),item=bucket(authFailures,key,now,10*60*1000);
+    if(item.count>=15||(!authFailures.has(key)&&authFailures.size>=5000)){
+        res.set('Retry-After',String(Math.max(1,Math.ceil((item.until-now)/1000))));
+        return res.status(429).json({error:'Too many attempts'});
+    }
+    const expected=crypto.createHash('sha256').update('Bearer '+token).digest();
+    const actual=crypto.createHash('sha256').update(req.get('Authorization')||'').digest();
+    if(!crypto.timingSafeEqual(actual,expected)){
+        item.count++;authFailures.set(key,item);
+        return res.status(401).json({error:'Unauthorized'});
+    }
+    authFailures.delete(key);
     next();
 });
+app.use('/api/contacto',express.json({limit:'16kb'}));
+app.use(express.json({limit:'100kb'}));
+app.use(express.urlencoded({extended:false,limit:'100kb'}));
 app.post('/api/admin/validate', (req,res)=>{res.set('Cache-Control','no-store');res.json({success:true});});
 app.get('/api/analytics-config',(req,res)=>{const id=(process.env.WV_GA4_MEASUREMENT_ID||'').trim();res.set('Cache-Control','no-store');res.json({measurementId:/^G-[A-Z0-9]{6,20}$/.test(id)?id:null});});
 const seoRouteMeta={"/portfolio":["Portfolio | W&V Studio","Conocé los proyectos de W&V Studio en publicidad, contenido digital, producción audiovisual y postproducción."],"/studio":["Studio | W&V Studio","Un equipo de producción audiovisual con mirada latinoamericana. Creatividad, producción, postproducción y una red regional de talento."],"/contacto":["Contacto | W&V Studio","Contanos qué tenés en mente. Pensamos juntos la estrategia creativa, el rodaje, la postproducción y sus adaptaciones."]};
@@ -110,6 +154,15 @@ app.post('/api/proyectos',(req,res)=>{if(!validProject(req.body))return res.stat
 app.put('/api/proyectos',(req,res)=>{if(!Array.isArray(req.body)||req.body.some(p=>!validProject(p)))return res.status(400).json({error:'Invalid projects'});try{const rows=readJson(pathProyectos,[]);if(!Array.isArray(rows))throw Error('Invalid stored projects');const match=req.get('If-Match');if(match&&match!==revision(rows))return res.status(409).json({error:'Inventory changed. Reload before saving.'});saveJson(pathProyectos,req.body);res.json({success:true});}catch(err){writeFailure(res,err);}});
 app.delete('/api/proyectos/:index',(req,res)=>{try{const rows=readJson(pathProyectos,[]);const index=Number(req.params.index);if(!Array.isArray(rows)||!Number.isInteger(index)||index<0||index>=rows.length)return res.status(400).json({error:'Invalid index'});rows.splice(index,1);saveJson(pathProyectos,rows);res.json({success:true});}catch(err){writeFailure(res,err);}});
 
+// Manual content backup; deliberately excludes contacts, keys and environment variables.
+app.get('/api/admin/backup',(req,res)=>{
+    try{
+        const snapshot={format:'wv-cms-backup-v1',createdAt:new Date().toISOString(),environment:'development',proyectos:readJson(pathProyectos,[]),info:readJson(pathInfo,{}),colores:readJson(pathColores,[]),redes:readJson(pathRedes,{})};
+        res.set('Cache-Control','no-store');
+        res.attachment('WV-CMS-backup-'+snapshot.createdAt.slice(0,10)+'.json').json(snapshot);
+    }catch(err){writeFailure(res,err);}
+});
+
 // Contact development: private inbox, optional Google Sheets as durable source.
 // Set WV_LEADS_SHEET_ID and WV_GOOGLE_SERVICE_ACCOUNT_JSON in the dev service only.
 const testContactsPath = path.join(DATA_DIR, 'contactos-dev-tests.json');
@@ -143,7 +196,7 @@ const contactTypes=['Publicidad','Contenido digital','Comunicación corporativa'
 const attempts=new Map();
 function allowContact(req){
     const now=Date.now();for(const [k,v] of attempts){if(v.until<=now)attempts.delete(k);}
-    const key=req.ip||'unknown';let item=attempts.get(key)||{count:0,until:now+600000};
+    const key=requestKey(req);let item=attempts.get(key)||{count:0,until:now+600000};
     if(item.count>=10||(!attempts.has(key)&&attempts.size>=5000))return false;
     item.count++;attempts.set(key,item);return true;
 }
@@ -151,7 +204,7 @@ app.post('/api/contacto',async(req,res)=>{
     res.set('Cache-Control','no-store');
     // Only the development site may submit; JSON keeps cross-origin form posts out.
     if(req.get('Origin')!=='https://wv-studio-dev.onrender.com'||!req.is('application/json'))return res.status(403).json({error:'Invalid origin'});
-    if(!allowContact(req))return res.status(429).json({error:'Too many requests'});
+    if(!allowContact(req)){res.set('Retry-After','600');return res.status(429).json({error:'Too many requests'});}
     if(!isRecord(req.body))return res.status(400).json({error:'Invalid contact'});
     if(req.body.website)return res.status(400).json({error:'Invalid contact'});
     const lead={id:crypto.randomUUID(),fecha:new Date().toISOString(),estado:'Nuevo'};
@@ -181,6 +234,16 @@ app.get('/api/contactos',async(req,res)=>{
         }
         return res.json({mode:'test',rows:readJson(testContactsPath,[])});
     }catch(err){console.error('Contact inbox: '+safeContactError(err));return res.status(503).json({error:'Contact inbox unavailable'});}
+});
+
+// Invalid/oversized request bodies must never return stack traces or HTML.
+app.use((err,req,res,next)=>{
+    if(res.headersSent)return next(err);
+    res.set('Cache-Control','no-store');
+    if(err.type==='entity.too.large')return res.status(413).json({error:'Request too large'});
+    if(err.type==='entity.parse.failed')return res.status(400).json({error:'Invalid JSON'});
+    console.error('Request failed');
+    return res.status(500).json({error:'Request failed'});
 });
 
 app.listen(PORT, () => {console.log('Servidor W&V Listo en puerto: '+PORT);if(sheetsReady())sheetRequest('Consultas!A1:A1').then(data=>console.log('Contact sheet check: '+(data.values?.[0]?.[0]==='ID consulta'?'OK':'HEADER_MISMATCH'))).catch(err=>console.error('Contact sheet check: '+safeContactError(err)));});
