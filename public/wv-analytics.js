@@ -43,7 +43,7 @@ function consent(yes){
 function controls(){
     panel=document.createElement('section');panel.id='wv-analytics-consent';panel.hidden=true;panel.setAttribute('aria-label','Preferencias de cookies');
     const title=document.createElement('strong');title.textContent='Uso de cookies';
-    const p=document.createElement('p');p.textContent='Utilizamos cookies de análisis para mejorar tu experiencia de navegación y conocer cómo se utiliza nuestro sitio web. Podés aceptar o rechazar estas cookies.';
+    const p=document.createElement('p');p.textContent='Este sitio web utiliza cookies para mejorar tu experiencia de navegación.';
     const buttons=document.createElement('div');
     const deny=document.createElement('button');deny.type='button';deny.textContent='Rechazar';deny.onclick=()=>consent(false);
     const accept=document.createElement('button');accept.id='wv-analytics-accept';accept.type='button';accept.textContent='Aceptar';accept.onclick=()=>consent(true);
