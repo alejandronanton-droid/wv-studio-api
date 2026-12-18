@@ -108,23 +108,27 @@ app.delete('/api/proyectos/:index',(req,res)=>{try{const rows=readJson(pathProye
 const testContactsPath = path.join(DATA_DIR, 'contactos-dev-tests.json');
 const sheetsReady = () => !!(process.env.WV_LEADS_SHEET_ID && process.env.WV_GOOGLE_SERVICE_ACCOUNT_JSON);
 let googleToken, googleExpiry=0;
+function contactFailure(code){const e=new Error('Contact integration failed');e.contactCode=code;return e;}
+function safeContactError(err){return typeof err?.contactCode==='string'&&/^[A-Z0-9_]+$/.test(err.contactCode)?err.contactCode:(err?.name==='TimeoutError'?'TIMEOUT':'UNEXPECTED');}
 async function sheetsToken(){
     if(googleToken && googleExpiry>Date.now()+60000) return googleToken;
-    const account=JSON.parse(process.env.WV_GOOGLE_SERVICE_ACCOUNT_JSON);
+    let account;try{account=JSON.parse(process.env.WV_GOOGLE_SERVICE_ACCOUNT_JSON);}catch{throw contactFailure('INVALID_JSON');}
+    if(!account||account.type!=='service_account'||typeof account.client_email!=='string'||typeof account.private_key!=='string')throw contactFailure('INVALID_ACCOUNT_FIELDS');
     const now=Math.floor(Date.now()/1000);
     const enc=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
     const claims=enc({alg:'RS256',typ:'JWT'})+'.'+enc({iss:account.client_email,scope:'https://www.googleapis.com/auth/spreadsheets',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
-    const assertion=claims+'.'+crypto.sign('RSA-SHA256',Buffer.from(claims),account.private_key).toString('base64url');
+    let assertion;try{assertion=claims+'.'+crypto.sign('RSA-SHA256',Buffer.from(claims),account.private_key).toString('base64url');}catch{throw contactFailure('INVALID_PRIVATE_KEY');}
     const res=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion}),signal:AbortSignal.timeout(8000)});
-    if(!res.ok)throw Error('Google authorization failed');
-    const data=await res.json();if(!data.access_token)throw Error('Google authorization failed');
+    if(!res.ok)throw contactFailure('GOOGLE_TOKEN_HTTP_'+res.status);
+    const data=await res.json();if(!data.access_token)throw contactFailure('GOOGLE_TOKEN_MISSING');
     googleToken=data.access_token;googleExpiry=Date.now()+Number(data.expires_in||3600)*1000;return googleToken;
 }
 async function sheetRequest(range, suffix='', body){
-    const id=encodeURIComponent(process.env.WV_LEADS_SHEET_ID);
+    const rawId=process.env.WV_LEADS_SHEET_ID.trim();if(!/^[A-Za-z0-9_-]{20,100}$/.test(rawId))throw contactFailure('INVALID_SHEET_ID');
+    const id=encodeURIComponent(rawId);
     const token=await sheetsToken();
     const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/'+encodeURIComponent(range)+suffix,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(8000)});
-    if(!response.ok)throw Error('Google Sheets request failed');
+    if(!response.ok){let reason='';try{const data=await response.json();const candidate=data?.error?.details?.find(x=>x?.reason)?.reason;if(['SERVICE_DISABLED','ACCESS_TOKEN_SCOPE_INSUFFICIENT','PERMISSION_DENIED','API_DISABLED','RATE_LIMIT_EXCEEDED'].includes(candidate))reason='_'+candidate;}catch{}throw contactFailure('SHEETS_HTTP_'+response.status+reason);}
     return response.json();
 }
 const contactLimits={nombre:120,empresa:160,email:254,telefono:50,tipo:100,mensaje:3000};
@@ -157,7 +161,7 @@ app.post('/api/contacto',async(req,res)=>{
         if(rows.length>=200)return res.status(503).json({error:'Test inbox full'});
         rows.push(lead);saveJson(testContactsPath,rows);
         return res.status(201).json({success:true,mode:'test'});
-    }catch{console.error('Contact storage unavailable');return res.status(503).json({error:'Contact storage unavailable'});}
+    }catch(err){console.error('Contact integration: '+safeContactError(err));return res.status(503).json({error:'Contact storage unavailable'});}
 });
 app.get('/api/contactos',async(req,res)=>{
     res.set('Cache-Control','no-store');
@@ -169,7 +173,7 @@ app.get('/api/contactos',async(req,res)=>{
             return res.json({mode:'sheet',rows,spreadsheetUrl:'https://docs.google.com/spreadsheets/d/'+encodeURIComponent(process.env.WV_LEADS_SHEET_ID)+'/edit'});
         }
         return res.json({mode:'test',rows:readJson(testContactsPath,[])});
-    }catch{return res.status(503).json({error:'Contact inbox unavailable'});}
+    }catch(err){console.error('Contact inbox: '+safeContactError(err));return res.status(503).json({error:'Contact inbox unavailable'});}
 });
 
-app.listen(PORT, () => console.log('Servidor W&V Listo en puerto: '+PORT));
+app.listen(PORT, () => {console.log('Servidor W&V Listo en puerto: '+PORT);if(sheetsReady())sheetRequest('Consultas!A1:A1').then(data=>console.log('Contact sheet check: '+(data.values?.[0]?.[0]==='ID consulta'?'OK':'HEADER_MISMATCH'))).catch(err=>console.error('Contact sheet check: '+safeContactError(err)));});
