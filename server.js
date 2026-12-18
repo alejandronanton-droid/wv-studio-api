@@ -30,6 +30,8 @@ app.use((req, res, next) => {
     next();
 });
 
+// Development previews must not compete with the future public domain.
+app.use((req,res,next)=>{res.set('X-Robots-Tag','noindex, nofollow');next();});
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use('/api', (req,res,next)=>{
@@ -42,6 +44,11 @@ app.use('/api', (req,res,next)=>{
     next();
 });
 app.post('/api/admin/validate', (req,res)=>{res.set('Cache-Control','no-store');res.json({success:true});});
+app.get('/api/analytics-config',(req,res)=>{const id=(process.env.WV_GA4_MEASUREMENT_ID||'').trim();res.set('Cache-Control','no-store');res.json({measurementId:/^G-[A-Z0-9]{6,20}$/.test(id)?id:null});});
+const seoRouteMeta={"/portfolio":["Portfolio | W&V Studio","Conocé los proyectos de W&V Studio en publicidad, contenido digital, producción audiovisual y postproducción."],"/studio":["Studio | W&V Studio","Un equipo de producción audiovisual con mirada latinoamericana. Creatividad, producción, postproducción y una red regional de talento."],"/contacto":["Contacto | W&V Studio","Contanos qué tenés en mente. Pensamos juntos la estrategia creativa, el rodaje, la postproducción y sus adaptaciones."]};
+for(const [route,[title,description]] of Object.entries(seoRouteMeta)){
+    app.get(route,(req,res)=>{try{let html=fs.readFileSync(path.join(__dirname,'public','index.html'),'utf8');const t=title.replace(/&/g,'&amp;');html=html.replace(/<title>[^<]*<\/title>/,'<title>'+t+'</title>').replace(/(<meta name="description" content=")[^"]*"/,'$1'+description+'"').replace(/(<meta property="og:title" content=")[^"]*"/,'$1'+t+'"').replace(/(<meta property="og:description" content=")[^"]*"/,'$1'+description+'"');res.type('html').send(html);}catch{res.status(500).send('Página no disponible');}});
+}
 app.use(express.static(path.join(__dirname, 'public')));
 
 const defaultInfo = {
