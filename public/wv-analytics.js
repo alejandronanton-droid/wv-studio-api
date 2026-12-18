@@ -41,14 +41,14 @@ function consent(yes){
     lastPage=null;if(yes)page();if(panel)panel.hidden=true;
 }
 function controls(){
-    panel=document.createElement('section');panel.id='wv-analytics-consent';panel.hidden=true;panel.setAttribute('aria-label','Preferencias de medición');
-    const title=document.createElement('strong');title.textContent='Preferencias de medición';
-    const p=document.createElement('p');p.textContent='Podemos medir visitas, proyectos y consultas para mejorar la web. Es opcional y no enviamos los datos del formulario a Analytics.';
+    panel=document.createElement('section');panel.id='wv-analytics-consent';panel.hidden=true;panel.setAttribute('aria-label','Preferencias de cookies');
+    const title=document.createElement('strong');title.textContent='Uso de cookies';
+    const p=document.createElement('p');p.textContent='Utilizamos cookies de análisis para mejorar tu experiencia de navegación y conocer cómo se utiliza nuestro sitio web. Podés aceptar o rechazar estas cookies.';
     const buttons=document.createElement('div');
-    const deny=document.createElement('button');deny.type='button';deny.textContent='No aceptar';deny.onclick=()=>consent(false);
-    const accept=document.createElement('button');accept.id='wv-analytics-accept';accept.type='button';accept.textContent='Aceptar medición';accept.onclick=()=>consent(true);
+    const deny=document.createElement('button');deny.type='button';deny.textContent='Rechazar';deny.onclick=()=>consent(false);
+    const accept=document.createElement('button');accept.id='wv-analytics-accept';accept.type='button';accept.textContent='Aceptar';accept.onclick=()=>consent(true);
     buttons.append(deny,accept);panel.append(title,p,buttons);document.body.append(panel);
-    settings=document.createElement('button');settings.id='wv-analytics-settings';settings.type='button';settings.textContent='Preferencias de medición';settings.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden)deny.focus();};
+    settings=document.createElement('button');settings.id='wv-analytics-settings';settings.type='button';settings.textContent='Preferencias de cookies';settings.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden)deny.focus();};
     const footer=document.querySelector('.footer-zocalo');if(footer)footer.after(settings);else document.body.append(settings);
     const choice=readChoice();if(choice==='yes')consent(true);else if(choice==='no')consent(false);else panel.hidden=false;
 }
