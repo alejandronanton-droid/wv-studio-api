@@ -33,7 +33,7 @@ app.use((req, res, next) => {
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use('/api', (req,res,next)=>{
-    if (['GET','HEAD','OPTIONS'].includes(req.method) || (req.method==='POST' && req.path==='/contacto')) return next();
+    if ((['GET','HEAD','OPTIONS'].includes(req.method) && !/^\/contactos(?:\/|$)/.test(req.path)) || (req.method==='POST' && req.path==='/contacto')) return next();
     const token=process.env.WV_ADMIN_TOKEN;
     if (!token) return res.status(503).json({error:'Administrative writes disabled'});
     const expected=Buffer.from('Bearer '+token);
@@ -103,25 +103,73 @@ app.post('/api/proyectos',(req,res)=>{if(!validProject(req.body))return res.stat
 app.put('/api/proyectos',(req,res)=>{if(!Array.isArray(req.body)||req.body.some(p=>!validProject(p)))return res.status(400).json({error:'Invalid projects'});try{const rows=readJson(pathProyectos,[]);if(!Array.isArray(rows))throw Error('Invalid stored projects');const match=req.get('If-Match');if(match&&match!==revision(rows))return res.status(409).json({error:'Inventory changed. Reload before saving.'});saveJson(pathProyectos,req.body);res.json({success:true});}catch(err){writeFailure(res,err);}});
 app.delete('/api/proyectos/:index',(req,res)=>{try{const rows=readJson(pathProyectos,[]);const index=Number(req.params.index);if(!Array.isArray(rows)||!Number.isInteger(index)||index<0||index>=rows.length)return res.status(400).json({error:'Invalid index'});rows.splice(index,1);saveJson(pathProyectos,rows);res.json({success:true});}catch(err){writeFailure(res,err);}});
 
-// ? NUEVA RUTA: Recibir y almacenar datos del formulario de contacto
-app.post('/api/contacto', (req, res) => {
-    fs.readFile(pathContacto, 'utf8', (err, data) => {
-        let mensajes = [];
-        if (!err && data) { try { mensajes = JSON.parse(data); } catch(e){} }
-        
-        // Empuja el nuevo mensaje recibido
-        mensajes.push({
-            nombre: req.body.nombre,
-            email: req.body.email,
-            mensaje: req.body.mensaje,
-            fecha: new Date().toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
-        });
-        
-        fs.writeFile(pathContacto, JSON.stringify(mensajes, null, 2), (writeErr) => {
-            if (writeErr) return res.status(500).json({ error: "Error al guardar el mensaje" });
-            res.json({ success: true });
-        });
-    });
+// Contact development: private inbox, optional Google Sheets as durable source.
+// Set WV_LEADS_SHEET_ID and WV_GOOGLE_SERVICE_ACCOUNT_JSON in the dev service only.
+const testContactsPath = path.join(DATA_DIR, 'contactos-dev-tests.json');
+const sheetsReady = () => !!(process.env.WV_LEADS_SHEET_ID && process.env.WV_GOOGLE_SERVICE_ACCOUNT_JSON);
+let googleToken, googleExpiry=0;
+async function sheetsToken(){
+    if(googleToken && googleExpiry>Date.now()+60000) return googleToken;
+    const account=JSON.parse(process.env.WV_GOOGLE_SERVICE_ACCOUNT_JSON);
+    const now=Math.floor(Date.now()/1000);
+    const enc=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+    const claims=enc({alg:'RS256',typ:'JWT'})+'.'+enc({iss:account.client_email,scope:'https://www.googleapis.com/auth/spreadsheets',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
+    const assertion=claims+'.'+crypto.sign('RSA-SHA256',Buffer.from(claims),account.private_key).toString('base64url');
+    const res=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion}),signal:AbortSignal.timeout(8000)});
+    if(!res.ok)throw Error('Google authorization failed');
+    const data=await res.json();if(!data.access_token)throw Error('Google authorization failed');
+    googleToken=data.access_token;googleExpiry=Date.now()+Number(data.expires_in||3600)*1000;return googleToken;
+}
+async function sheetRequest(range, suffix='', body){
+    const id=encodeURIComponent(process.env.WV_LEADS_SHEET_ID);
+    const token=await sheetsToken();
+    const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/'+encodeURIComponent(range)+suffix,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(8000)});
+    if(!response.ok)throw Error('Google Sheets request failed');
+    return response.json();
+}
+const contactLimits={nombre:120,empresa:160,email:254,telefono:50,tipo:100,mensaje:3000};
+const contactTypes=['Publicidad','Contenido digital','Comunicación corporativa','Postproducción / adaptaciones','Otro'];
+const attempts=new Map();
+function allowContact(req){
+    const now=Date.now();for(const [k,v] of attempts){if(v.until<=now)attempts.delete(k);}
+    const key=req.ip||'unknown';let item=attempts.get(key)||{count:0,until:now+600000};
+    if(item.count>=10||(!attempts.has(key)&&attempts.size>=5000))return false;
+    item.count++;attempts.set(key,item);return true;
+}
+app.post('/api/contacto',async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    // Only the development site may submit; JSON keeps cross-origin form posts out.
+    if(req.get('Origin')!=='https://wv-studio-dev.onrender.com'||!req.is('application/json'))return res.status(403).json({error:'Invalid origin'});
+    if(!allowContact(req))return res.status(429).json({error:'Too many requests'});
+    if(!isRecord(req.body))return res.status(400).json({error:'Invalid contact'});
+    if(req.body.website)return res.status(400).json({error:'Invalid contact'});
+    const lead={id:crypto.randomUUID(),fecha:new Date().toISOString(),estado:'Nuevo'};
+    for(const [key,max] of Object.entries(contactLimits)){
+        const val=req.body[key]??'';if(typeof val!=='string'||val.length>max)return res.status(400).json({error:'Invalid contact'});lead[key]=val.trim();
+    }
+    if(!lead.nombre||!lead.mensaje||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)||(lead.tipo&&!contactTypes.includes(lead.tipo)))return res.status(400).json({error:'Invalid contact'});
+    try{
+        if(sheetsReady()){
+            await sheetRequest('Consultas!A1:L',':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{values:[[lead.id,lead.fecha,lead.nombre,lead.empresa,lead.email,lead.telefono,lead.tipo,lead.mensaje,lead.estado,'','','']]});
+            return res.status(201).json({success:true,mode:'sheet'});
+        }
+        const rows=readJson(testContactsPath,[]);if(!Array.isArray(rows))throw Error('Invalid tests');
+        if(rows.length>=200)return res.status(503).json({error:'Test inbox full'});
+        rows.push(lead);saveJson(testContactsPath,rows);
+        return res.status(201).json({success:true,mode:'test'});
+    }catch{console.error('Contact storage unavailable');return res.status(503).json({error:'Contact storage unavailable'});}
+});
+app.get('/api/contactos',async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    try{
+        if(sheetsReady()){
+            const data=await sheetRequest('Consultas!A2:L');
+            const keys=['id','fecha','nombre','empresa','email','telefono','tipo','mensaje','estado','responsable','accion','observaciones'];
+            const rows=(data.values||[]).filter(v=>v[0]).map(v=>Object.fromEntries(keys.map((k,i)=>[k,String(v[i]??'')])));
+            return res.json({mode:'sheet',rows,spreadsheetUrl:'https://docs.google.com/spreadsheets/d/'+encodeURIComponent(process.env.WV_LEADS_SHEET_ID)+'/edit'});
+        }
+        return res.json({mode:'test',rows:readJson(testContactsPath,[])});
+    }catch{return res.status(503).json({error:'Contact inbox unavailable'});}
 });
 
-app.listen(PORT, () => console.log(`? Servidor W&V Listo en puerto: ${PORT}`));
+app.listen(PORT, () => console.log('Servidor W&V Listo en puerto: '+PORT));
