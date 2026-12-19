@@ -18,6 +18,7 @@ window.WVAnalytics={
     view(next){if(Object.hasOwn(routes,next)){route=next;page();}},
     track(name,params={}){if(!Object.hasOwn(allowedEvents,name))return;const safe={};for(const key of allowedEvents[name]){const val=clean(params[key]);if(val!==undefined)safe[key]=val;}send(name,safe);}
 };
+const cookieText=(value)=>{const lang=document.documentElement.lang;const phrases={"Preferencias de cookies":["Cookie preferences","Preferências de cookies"],"Uso de cookies":["Use of cookies","Uso de cookies"],"Este sitio web utiliza cookies para mejorar tu experiencia de navegación.":["This site uses cookies to improve your browsing experience.","Este site utiliza cookies para melhorar sua experiência de navegação."],"Rechazar":["Reject","Recusar"],"Aceptar":["Accept","Aceitar"]};return phrases[value]?.[lang==='en'?0:lang==='pt-BR'?1:-1]||value;};
 const storageKey=()=> 'wv-analytics-consent-v1-'+id;
 function readChoice(){try{return localStorage.getItem(storageKey());}catch{return null;}}
 function persist(v){try{localStorage.setItem(storageKey(),v);}catch{}}
@@ -41,14 +42,14 @@ function consent(yes){
     lastPage=null;if(yes)page();if(panel)panel.hidden=true;
 }
 function controls(){
-    panel=document.createElement('section');panel.id='wv-analytics-consent';panel.hidden=true;panel.setAttribute('aria-label','Preferencias de cookies');
-    const title=document.createElement('strong');title.textContent='Uso de cookies';
-    const p=document.createElement('p');p.textContent='Este sitio web utiliza cookies para mejorar tu experiencia de navegación.';
+    panel=document.createElement('section');panel.id='wv-analytics-consent';panel.hidden=true;panel.setAttribute('aria-label',cookieText('Preferencias de cookies'));
+    const title=document.createElement('strong');title.textContent=cookieText('Uso de cookies');
+    const p=document.createElement('p');p.textContent=cookieText('Este sitio web utiliza cookies para mejorar tu experiencia de navegación.');
     const buttons=document.createElement('div');
-    const deny=document.createElement('button');deny.type='button';deny.textContent='Rechazar';deny.onclick=()=>consent(false);
-    const accept=document.createElement('button');accept.id='wv-analytics-accept';accept.type='button';accept.textContent='Aceptar';accept.onclick=()=>consent(true);
+    const deny=document.createElement('button');deny.type='button';deny.textContent=cookieText('Rechazar');deny.onclick=()=>consent(false);
+    const accept=document.createElement('button');accept.id='wv-analytics-accept';accept.type='button';accept.textContent=cookieText('Aceptar');accept.onclick=()=>consent(true);
     buttons.append(deny,accept);panel.append(title,p,buttons);document.body.append(panel);
-    settings=document.createElement('button');settings.id='wv-analytics-settings';settings.type='button';settings.textContent='Preferencias de cookies';settings.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden)deny.focus();};
+    settings=document.createElement('button');settings.id='wv-analytics-settings';settings.type='button';settings.textContent=cookieText('Preferencias de cookies');settings.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden)deny.focus();};
     const footer=document.querySelector('.footer-zocalo');if(footer)footer.after(settings);else document.body.append(settings);
     const choice=readChoice();if(choice==='yes')consent(true);else if(choice==='no')consent(false);else panel.hidden=false;
 }

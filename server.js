@@ -85,6 +85,7 @@ app.use('/api', (req,res,next)=>{
     next();
 });
 app.use('/api/contacto',express.json({limit:'16kb'}));
+app.use('/api/admin/restore',express.json({limit:'2mb'}));
 app.use(express.json({limit:'100kb'}));
 app.use(express.urlencoded({extended:false,limit:'100kb'}));
 app.post('/api/admin/validate', (req,res)=>{res.set('Cache-Control','no-store');res.json({success:true});});
@@ -130,18 +131,20 @@ function saveJson(file, value) {
 }
 function writeFailure(res, err) { console.error('CMS storage:', err.message); return res.status(500).json({error:'Storage failed'}); }
 const isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
-const validProject = p => isRecord(p) && typeof p.titulo === 'string' && !!p.titulo.trim();
+const validItemTranslations=(t,keys)=>t===undefined||(isRecord(t)&&Object.entries(t).every(([lang,fields])=>['en','pt'].includes(lang)&&isRecord(fields)&&Object.entries(fields).every(([key,value])=>keys.includes(key)&&typeof value==='string'&&value.length<=3000)));
+const validProject = p => isRecord(p) && typeof p.titulo === 'string' && !!p.titulo.trim() && validItemTranslations(p.translations,['descripcion','creditos']);
 function revision(value) { return '"' + crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex') + '"'; }
 
 app.post('/api/info', (req, res) => {
     const body=req.body;
     if(!isRecord(body)) return res.status(400).json({error:'Invalid info'});
+    if('webTranslations' in body){const t=body.webTranslations;const keys=new Set(["heroTitle","heroCopy","approachCopy","peopleCopy","experienceCopy","studioTitle","studioCopy","collectiveCopy","workCopy","contactCopy","territoryTitle","territoryCopy","capCreative","capProduction","capPost","capLab"]);if(!isRecord(t)||Object.keys(t).length!==1||Object.entries(t).some(([lang,fields])=>!['en','pt'].includes(lang)||!isRecord(fields)||Object.entries(fields).some(([key,value])=>!keys.has(key)||typeof value!=='string'||value.length>1500||!value.trim())))return res.status(400).json({error:'Invalid translations'});}
     if('webCopy' in body && (!isRecord(body.webCopy) || Object.values(body.webCopy).some(v=>typeof v!=='string'||v.length>1500))) return res.status(400).json({error:'Invalid copy'});
     if('webTerritory' in body){const t=body.webTerritory;const https=v=>{try{return new URL(v).protocol==='https:'}catch{return false;}};if(!isRecord(t)||typeof t.title!=='string'||!t.title.trim()||t.title.length>300||typeof t.description!=='string'||!t.description.trim()||t.description.length>1500||typeof t.image1!=='string'||t.image1.length>2048||!https(t.image1)||typeof t.image2!=='string'||t.image2.length>2048||(t.image2&&!https(t.image2)))return res.status(400).json({error:'Invalid territory'});}
     if('webCapabilities' in body && (!Array.isArray(body.webCapabilities)||body.webCapabilities.length!==4||body.webCapabilities.some(v=>!isRecord(v)||typeof v.titulo!=='string'||typeof v.descripcion!=='string'||!v.titulo.trim()||!v.descripcion.trim()))) return res.status(400).json({error:'Invalid capabilities'});
     if('logos' in body && (!Array.isArray(body.logos)||body.logos.some(v=>typeof v!=='string'))) return res.status(400).json({error:'Invalid logos'});
-    if('crew' in body && (!Array.isArray(body.crew)||body.crew.some(v=>!isRecord(v)||typeof v.nombre!=='string'))) return res.status(400).json({error:'Invalid crew'});
-    try { const old=readJson(pathInfo,{});if(!isRecord(old))throw Error('Invalid stored info');const next={...defaultInfo,...old,...body};if('webCopy' in body)next.webCopy={...(isRecord(old.webCopy)?old.webCopy:{}),...body.webCopy};saveJson(pathInfo,next);res.json({success:true}); } catch(err){writeFailure(res,err);}
+    if('crew' in body && (!Array.isArray(body.crew)||body.crew.some(v=>!isRecord(v)||typeof v.nombre!=='string'||!validItemTranslations(v.translations,['cargo','bio'])))) return res.status(400).json({error:'Invalid crew'});
+    try { const old=readJson(pathInfo,{});if(!isRecord(old))throw Error('Invalid stored info');const next={...defaultInfo,...old,...body};if('webCopy' in body)next.webCopy={...(isRecord(old.webCopy)?old.webCopy:{}),...body.webCopy};if('webTranslations' in body){const prior=isRecord(old.webTranslations)?old.webTranslations:{};next.webTranslations={...prior};for(const [lang,fields] of Object.entries(body.webTranslations))next.webTranslations[lang]={...(isRecord(prior[lang])?prior[lang]:{}),...fields};}saveJson(pathInfo,next);res.json({success:true}); } catch(err){writeFailure(res,err);}
 });
 
 app.get('/api/redes', (req,res)=>{try{res.json(readJson(pathRedes,{instagram:'',behance:'',linkedin:'',twitter:''}));}catch(err){writeFailure(res,err);}});
@@ -161,6 +164,40 @@ app.get('/api/admin/backup',(req,res)=>{
         res.set('Cache-Control','no-store');
         res.attachment('WV-CMS-backup-'+snapshot.createdAt.slice(0,10)+'.json').json(snapshot);
     }catch(err){writeFailure(res,err);}
+});
+
+
+function validateBackup(s){
+    if(!isRecord(s)||s.format!=='wv-cms-backup-v1'||s.environment!=='development'||!Array.isArray(s.proyectos)||s.proyectos.some(p=>!validProject(p))||!isRecord(s.info)||!Array.isArray(s.colores)||s.colores.some(p=>!isRecord(p)||!/^#[0-9a-f]{6}$/i.test(p.claro)||!/^#[0-9a-f]{6}$/i.test(p.oscuro))||!isRecord(s.redes)||Object.values(s.redes).some(v=>typeof v!=='string'))return false;
+    const allowed=new Set(['textoDestacado','textoManifiesto','logos','servicios','crew','webCopy','webTerritory','webCapabilities','webTranslations']);
+    if(Object.keys(s.info).some(k=>!allowed.has(k)))return false;
+    const i=s.info;
+    if(i.logos!==undefined&&(!Array.isArray(i.logos)||i.logos.some(v=>typeof v!=='string')))return false;
+    if(i.crew!==undefined&&(!Array.isArray(i.crew)||i.crew.some(v=>!isRecord(v)||typeof v.nombre!=='string'||!validItemTranslations(v.translations,['cargo','bio']))))return false;
+    if(i.webCopy!==undefined&&(!isRecord(i.webCopy)||Object.values(i.webCopy).some(v=>typeof v!=='string'||v.length>1500)))return false;
+    if(i.webTranslations!==undefined&&(!isRecord(i.webTranslations)||Object.entries(i.webTranslations).some(([l,v])=>!['en','pt'].includes(l)||!isRecord(v)||Object.values(v).some(x=>typeof x!=='string'||x.length>1500))))return false;
+    if(i.webTerritory!==undefined&&(!isRecord(i.webTerritory)||Object.values(i.webTerritory).some(v=>typeof v!=='string')))return false;
+    if(i.webCapabilities!==undefined&&(!Array.isArray(i.webCapabilities)||i.webCapabilities.some(v=>!isRecord(v)||typeof v.titulo!=='string'||typeof v.descripcion!=='string')))return false;
+    return true;
+}
+app.post('/api/admin/restore',(req,res)=>{
+    const s=req.body;
+    if(!validateBackup(s))return res.status(400).json({error:'Invalid development backup'});
+    const pairs=[[pathProyectos,s.proyectos],[pathInfo,s.info],[pathColores,s.colores],[pathRedes,s.redes]];
+    const staged=[],changed=[];
+    try{
+        for(const [file,value] of pairs){
+            const previous=fs.existsSync(file)?fs.readFileSync(file):null;
+            const temp=file+'.restore-'+crypto.randomUUID()+'.tmp';
+            staged.push({file,temp,previous});
+            fs.writeFileSync(temp,JSON.stringify(value,null,2),{flag:'wx'});
+        }
+        for(const item of staged){fs.renameSync(item.temp,item.file);changed.push(item);}
+        res.json({success:true,projects:s.proyectos.length});
+    }catch(err){
+        for(const item of changed.reverse())try{if(item.previous===null)fs.unlinkSync(item.file);else{const tmp=item.file+'.rollback-'+crypto.randomUUID()+'.tmp';fs.writeFileSync(tmp,item.previous,{flag:'wx'});fs.renameSync(tmp,item.file);}}catch(rollback){console.error('CMS restore rollback:',rollback.message);}
+        writeFailure(res,err);
+    }finally{for(const item of staged)try{fs.unlinkSync(item.temp);}catch{}}
 });
 
 // Contact development: private inbox, optional Google Sheets as durable source.
