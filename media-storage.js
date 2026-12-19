@@ -41,9 +41,19 @@ function parseList(xml,c){
  }
  return {items:rows,truncated:/<IsTruncated>true<\/IsTruncated>/.test(xml)};
 }
+function listRequest(c,now=new Date()){
+ const host=new URL(c.endpoint).host,date=now.toISOString().replace(/[:-]|\.\d{3}/g,''),day=date.slice(0,8),scope=day+'/auto/s3/aws4_request';
+ const uri='/'+enc(c.bucket),query=queryString({'list-type':'2',prefix:'media/','max-keys':'1000'});
+ const payload=hash(''),signed='host;x-amz-content-sha256;x-amz-date';
+ const canonical=['GET',uri,query,'host:'+host+'\nx-amz-content-sha256:'+payload+'\nx-amz-date:'+date+'\n',signed,payload].join('\n');
+ const signing=hmac(hmac(hmac(hmac('AWS4'+c.secret,day),'auto'),'s3'),'aws4_request');
+ const sig=hmac(signing,'AWS4-HMAC-SHA256\n'+date+'\n'+scope+'\n'+hash(canonical)).toString('hex');
+ return {url:c.endpoint+uri+'?'+query,headers:{'x-amz-date':date,'x-amz-content-sha256':payload,Authorization:'AWS4-HMAC-SHA256 Credential='+c.access+'/'+scope+', SignedHeaders='+signed+', Signature='+sig}};
+}
 async function list(c,fetcher=fetch){
- const r=await fetcher(sign(c,'GET','',{'list-type':'2',prefix:'media/','max-keys':'1000'}),{redirect:'error',signal:AbortSignal.timeout(12000)});
- if(!r.ok)throw Error('R2_HTTP_'+r.status);
+ const q=listRequest(c);
+ const r=await fetcher(q.url,{headers:q.headers,redirect:'error',signal:AbortSignal.timeout(12000)});
+ if(!r.ok){const body=await r.text();const code=body.match(/<Code>([A-Za-z]+)<\/Code>/)?.[1];if(code)console.error('Media R2 response code: '+code);throw Error('R2_HTTP_'+r.status);}
  return parseList(await r.text(),c);
 }
 function install(app){
