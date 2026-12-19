@@ -130,7 +130,8 @@ function saveJson(file, value) {
 }
 function writeFailure(res, err) { console.error('CMS storage:', err.message); return res.status(500).json({error:'Storage failed'}); }
 const isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
-const validProject = p => isRecord(p) && typeof p.titulo === 'string' && !!p.titulo.trim();
+const validItemTranslations=(t,keys)=>t===undefined||(isRecord(t)&&Object.entries(t).every(([lang,fields])=>['en','pt'].includes(lang)&&isRecord(fields)&&Object.entries(fields).every(([key,value])=>keys.includes(key)&&typeof value==='string'&&value.length<=3000)));
+const validProject = p => isRecord(p) && typeof p.titulo === 'string' && !!p.titulo.trim() && validItemTranslations(p.translations,['descripcion','creditos']);
 function revision(value) { return '"' + crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex') + '"'; }
 
 app.post('/api/info', (req, res) => {
@@ -141,7 +142,7 @@ app.post('/api/info', (req, res) => {
     if('webTerritory' in body){const t=body.webTerritory;const https=v=>{try{return new URL(v).protocol==='https:'}catch{return false;}};if(!isRecord(t)||typeof t.title!=='string'||!t.title.trim()||t.title.length>300||typeof t.description!=='string'||!t.description.trim()||t.description.length>1500||typeof t.image1!=='string'||t.image1.length>2048||!https(t.image1)||typeof t.image2!=='string'||t.image2.length>2048||(t.image2&&!https(t.image2)))return res.status(400).json({error:'Invalid territory'});}
     if('webCapabilities' in body && (!Array.isArray(body.webCapabilities)||body.webCapabilities.length!==4||body.webCapabilities.some(v=>!isRecord(v)||typeof v.titulo!=='string'||typeof v.descripcion!=='string'||!v.titulo.trim()||!v.descripcion.trim()))) return res.status(400).json({error:'Invalid capabilities'});
     if('logos' in body && (!Array.isArray(body.logos)||body.logos.some(v=>typeof v!=='string'))) return res.status(400).json({error:'Invalid logos'});
-    if('crew' in body && (!Array.isArray(body.crew)||body.crew.some(v=>!isRecord(v)||typeof v.nombre!=='string'))) return res.status(400).json({error:'Invalid crew'});
+    if('crew' in body && (!Array.isArray(body.crew)||body.crew.some(v=>!isRecord(v)||typeof v.nombre!=='string'||!validItemTranslations(v.translations,['cargo','bio'])))) return res.status(400).json({error:'Invalid crew'});
     try { const old=readJson(pathInfo,{});if(!isRecord(old))throw Error('Invalid stored info');const next={...defaultInfo,...old,...body};if('webCopy' in body)next.webCopy={...(isRecord(old.webCopy)?old.webCopy:{}),...body.webCopy};if('webTranslations' in body){const prior=isRecord(old.webTranslations)?old.webTranslations:{};next.webTranslations={...prior};for(const [lang,fields] of Object.entries(body.webTranslations))next.webTranslations[lang]={...(isRecord(prior[lang])?prior[lang]:{}),...fields};}saveJson(pathInfo,next);res.json({success:true}); } catch(err){writeFailure(res,err);}
 });
 
