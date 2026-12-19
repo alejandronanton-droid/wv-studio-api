@@ -77,7 +77,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
 
         <!-- Bloque A: Textos -->
         <form id="infoTextosForm" class="border border-black p-6 bg-[#FAF9F6] space-y-4 mb-8">
-            <p class="upload-hint">Estos campos corresponden a la Home y Studio actuales. Los saltos de línea de los títulos se conservan.</p><div id="webCopyFields" class="grid gap-4"></div>
+            <p class="upload-hint">Estos campos corresponden a la Home y Studio actuales. Los saltos de línea de los títulos se conservan.</p><label class="block text-xs font-bold">Idioma <select id="copyLocale" class="border p-2 ml-2"><option value="es">ES — Español</option><option value="en">EN — English</option><option value="pt">PT — Português (Brasil)</option></select></label><p id="translationHint" class="upload-hint" hidden>Traducciones iniciales para revisar. Los contenidos y las imágenes en español no se modifican. Los textos de Territory y Capabilities en este idioma se editan aquí.</p><div id="webCopyFields" class="grid gap-4"></div><div id="localeCopyFields" hidden></div>
             <button type="submit" class="bg-black text-white px-4 py-3 uppercase font-bold text-[10px] hover:bg-zinc-800">Guardar Textos</button>
         </form>
 
@@ -147,6 +147,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
         </div>
     </div>
 
+    <script src="/wv-language-defaults.js"></script>
     <script>
         // 🚨 URL DE PRODUCCIÓN CENTRALIZADA EN RENDER
         const API_BASE = "https://wv-studio-dev.onrender.com";
@@ -158,7 +159,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             if (method === 'GET' || method === 'HEAD') return originalFetch(url, options);
             const allowed=(String(url)===API_BASE+'/api/info'&&method==='POST')||(String(url)===API_BASE+'/api/redes'&&method==='POST')||(String(url)===API_BASE+'/api/colores'&&method==='POST')||(String(url)===API_BASE+'/api/proyectos'&&['POST','PUT'].includes(method));
             if(!allowed||location.origin!==API_BASE||!document.body.classList.contains('cms-unlocked'))return new Response('{}',{status:403});
-            if(String(url)===API_BASE+'/api/info'){try{const p=JSON.parse(options.body);if(Object.keys(p).length!==1||!['crew','logos','webCopy','webCapabilities','webTerritory'].includes(Object.keys(p)[0]))throw Error();}catch{return new Response('{}',{status:400});}}
+            if(String(url)===API_BASE+'/api/info'){try{const p=JSON.parse(options.body);if(Object.keys(p).length!==1||!['crew','logos','webCopy','webCapabilities','webTerritory','webTranslations'].includes(Object.keys(p)[0]))throw Error();}catch{return new Response('{}',{status:400});}}
             const token = document.getElementById('adminToken').value.trim();
             if (!token) return new Response('{}',{status:401});
             return originalFetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});
@@ -199,6 +200,18 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
         const defaultsCapabilities=[{"titulo":"Creative","descripcion":"Concepto, guion y desarrollo creativo para marcas y agencias."},{"titulo":"Production","descripcion":"Publicidad, branded content, cine y comunicación corporativa."},{"titulo":"Post","descripcion":"Montaje, color, sonido, VFX, animación y adaptaciones para distintos mercados y formatos."},{"titulo":"Lab","descripcion":"Experimentación visual, inteligencia artificial y nuevas herramientas de producción."}];
         const copyRoot=document.getElementById('webCopyFields');
         for(const item of copyFields){const l=document.createElement('label');l.className='block text-sm font-bold';l.textContent=item.label;const t=document.createElement('textarea');t.id='copy-'+item.key;t.rows=item.key.endsWith('Title')?2:3;t.required=true;t.maxLength=1500;t.className='block w-full border p-3 font-normal';t.value=item.value;l.append(t);copyRoot.append(l);}
+
+        const localeSelector=document.getElementById('copyLocale'), localeRoot=document.getElementById('localeCopyFields');
+        const localeLabels={...Object.fromEntries(copyFields.map(x=>[x.key,x.label])),territoryTitle:'Our territory · Título',territoryCopy:'Our territory · Descripción',capCreative:'Capabilities · Creative',capProduction:'Capabilities · Production',capPost:'Capabilities · Post',capLab:'Capabilities · Lab'};
+        let localeDrafts={en:{...window.WV_LANG_DEFAULTS.en},pt:{...window.WV_LANG_DEFAULTS.pt}}, activeCopyLocale='es';
+        function cacheLocaleDraft(){if(activeCopyLocale!=='es')for(const field of localeRoot.querySelectorAll('textarea'))localeDrafts[activeCopyLocale][field.dataset.key]=field.value;}
+        function renderCopyLocale(){
+          const lang=localeSelector.value;activeCopyLocale=lang;const es=lang==='es';copyRoot.hidden=!es;copyRoot.style.display=es?'':'none';for(const t of copyRoot.querySelectorAll('textarea'))t.disabled=!es;
+          document.getElementById('translationHint').hidden=es;localeRoot.hidden=es;localeRoot.replaceChildren();
+          if(es)return;for(const [key,label] of Object.entries(localeLabels)){const l=document.createElement('label');l.className='block text-sm font-bold mb-4';l.textContent=label;const t=document.createElement('textarea');t.className='block w-full border p-3 font-normal';t.rows=key.endsWith('Title')?2:3;t.maxLength=1500;t.required=true;t.dataset.key=key;t.value=localeDrafts[lang][key]||'';l.append(t);localeRoot.append(l);}
+        }
+        localeSelector.addEventListener('change',()=>{cacheLocaleDraft();renderCopyLocale();});
+        function loadLocaleDrafts(info){for(const lang of ['en','pt'])localeDrafts[lang]={...window.WV_LANG_DEFAULTS[lang],...info.webTranslations?.[lang]};renderCopyLocale();}
         const territoryDefaults={"title":"LATAM no es un mercado.\nEs nuestro territorio.","description":"Compartimos una cultura, una sensibilidad y una manera de resolver. Trabajamos desde Latinoamérica, conectando profesionales y construyendo proyectos que trascienden fronteras.","image1":"https://images.unsplash.com/photo-1516306580123-e6e52b1b7b5f?auto=format&fit=crop&w=1600&q=85","image2":"https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1600&q=85"};
         const territoryFields={title:document.getElementById('territoryTitle'),description:document.getElementById('territoryDescription'),image1:document.getElementById('territoryImage1'),image2:document.getElementById('territoryImage2')};
         function validTerritoryURL(value){try{return new URL(value).protocol==='https:'}catch{return false;}}
@@ -213,7 +226,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
                 const resInfo = await fetch(`${API_BASE}/api/info`);
                 if(!resInfo.ok)throw Error('Info HTTP '+resInfo.status);const info = await resInfo.json();
                 if (info) {
-                    loadTerritory(info);
+                    loadTerritory(info);loadLocaleDrafts(info);
                     for(const item of copyFields){document.getElementById('copy-'+item.key).value=info.webCopy?.[item.key]||item.value;}
                     
                     if (info.logos && Array.isArray(info.logos)) {
@@ -271,7 +284,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
         }
 
         document.getElementById('territoryForm').addEventListener('submit',e=>{e.preventDefault();if(!formState.info)return;const data=Object.fromEntries(Object.entries(territoryFields).map(([k,f])=>[k,f.value.trim()]));if(!data.title||!data.description||!validTerritoryURL(data.image1)||(data.image2&&!validTerritoryURL(data.image2)))return alert('Completá título, descripción y al menos un fondo con URL HTTPS directa.');guardarBloqueInfo({webTerritory:data},'Our territory');});
-        document.getElementById('infoTextosForm').addEventListener('submit', (e) => { e.preventDefault(); guardarBloqueInfo({webCopy:Object.fromEntries(copyFields.map(x=>[x.key,document.getElementById('copy-'+x.key).value.trim()]))}, 'Textos web'); });
+        document.getElementById('infoTextosForm').addEventListener('submit', (e) => { e.preventDefault(); if(!formState.info)return;if(activeCopyLocale==='es'){guardarBloqueInfo({webCopy:Object.fromEntries(copyFields.map(x=>[x.key,document.getElementById('copy-'+x.key).value.trim()]))}, 'Textos web');return;}cacheLocaleDraft();const values=Object.fromEntries(Object.entries(localeDrafts[activeCopyLocale]).map(([k,v])=>[k,v.trim()]));guardarBloqueInfo({webTranslations:{[activeCopyLocale]:values}},'Traducción '+activeCopyLocale.toUpperCase()); });
         document.getElementById('infoLogosForm').addEventListener('submit', (e) => { e.preventDefault(); guardarBloqueInfo({ logos: document.getElementById('info-logos').value.split('\n').map(l=>l.trim()).filter(l=>l!=="") }, 'Logos'); });
         document.getElementById('infoServiciosForm').addEventListener('submit', (e) => { e.preventDefault(); const s = []; for(let i=0; i<4; i++) s.push({ titulo: document.getElementById(`serv-tit-${i}`).value, descripcion: document.getElementById(`serv-desc-${i}`).value }); if(s.some(x=>!x.titulo.trim()||!x.descripcion.trim()))return alert('Completá los cuatro títulos y descripciones.');guardarBloqueInfo({ webCapabilities: s }, 'Capabilities'); });
         document.getElementById('infoCrewForm').addEventListener('submit', (e) => { e.preventDefault(); const c = []; document.querySelectorAll('.crew-item-row').forEach(row => c.push({ nombre: row.querySelector('.crew-nombre').value, cargo: row.querySelector('.crew-cargo').value, foto: row.querySelector('.crew-foto').value, bio: row.querySelector('.crew-bio').value, fotoModo: row.querySelector('.crew-mode').value,visible:row.querySelector('.crew-visible').checked })); guardarBloqueInfo({ crew: c }, 'Staff Técnico (Crew)'); });
