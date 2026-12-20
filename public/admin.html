@@ -38,6 +38,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
         <nav id="cmsNav" aria-label="Módulos del CMS"><button type="button" id="cmsMenuToggle" aria-expanded="false" aria-controls="cmsMenuLinks"><span><small>SECCIÓN ACTUAL</small><strong id="cmsActiveLabel">Portfolio</strong></span><span aria-hidden="true">☰</span></button><div id="cmsMenuLinks">
         <a class="border-r border-b border-black p-4" href="#cmsForm">Portfolio ↘</a><a class="border-r border-b border-black p-4" href="#mediaLibrary">Media Library ↘</a>
         <a class="border-r border-b border-black p-4" href="#infoTextosForm">Textos web ↘</a>
+        <a class="border-r border-b border-black p-4" href="#showreelForm">Home / Showreel ↘</a>
         <a class="border-r border-b border-black p-4" href="#territoryForm">Our territory ↘</a>
         <a class="border-r border-b border-black p-4" href="#infoLogosForm">Clientes ↘</a>
         <a class="border-r border-b border-black p-4" href="#infoCrewForm">People ↘</a>
@@ -81,6 +82,20 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             <button type="submit" class="bg-black text-white px-4 py-3 uppercase font-bold text-[10px] hover:bg-zinc-800">Guardar Textos</button>
         </form>
 
+        <form id="showreelForm" class="border border-black p-6 bg-[#FAF9F6] space-y-4 mb-8">
+            <h3 class="text-xs uppercase tracking-widest font-black">// Home / Showreel</h3>
+            <p class="upload-hint">El reel de la Home es independiente del Portfolio. Elegí un archivo de Media Library o pegá una URL HTTPS. Los MP4 deben estar listos para web.</p>
+            <p id="showreelCurrent" class="text-sm font-bold">Cargando configuración…</p>
+            <div class="grid gap-4">
+              <div><label for="showreelLoop" class="block font-bold text-sm">Loop de fondo (MP4, opcional)</label><input id="showreelLoop" type="url" maxlength="2048" class="block w-full border p-2" placeholder="https://..."><p class="upload-hint">Video corto, sin sonido, en repetición automática cuando está visible.</p></div>
+              <div><label for="showreelFull" class="block font-bold text-sm">Showreel completo (PLAY REEL)</label><input id="showreelFull" type="url" maxlength="2048" class="block w-full border p-2" placeholder="https://..." required><p class="upload-hint">MP4 directo, Vimeo o YouTube. Se abre al hacer clic.</p></div>
+              <div><label for="showreelPoster" class="block font-bold text-sm">Imagen de portada (opcional si hay loop)</label><input id="showreelPoster" type="url" maxlength="2048" class="block w-full border p-2" placeholder="https://..."><p class="upload-hint">Se muestra mientras carga el video o cuando el movimiento automático está desactivado.</p></div>
+              <label class="block font-bold text-sm">Formato del reel completo <select id="showreelRatio" class="block border p-2 font-normal"><option>16:9</option><option>9:16</option><option>4:5</option><option>1:1</option><option>21:9</option></select></label>
+            </div>
+            <div class="flex gap-2 flex-wrap"><button type="button" id="showreelTestLoop" class="border">Probar loop</button><button type="button" id="showreelTestFull" class="border">Probar reel completo</button><button type="button" id="showreelTestPoster" class="border">Probar portada</button></div>
+            <div id="showreelPreview" class="bg-black justify-center" style="display:none" hidden></div><p id="showreelPreviewStatus" class="text-sm" role="status"></p>
+            <button type="submit" class="bg-black text-white px-4 py-3 uppercase font-bold text-[10px]">Guardar Showreel</button><p id="showreelSaveStatus" role="status" class="text-sm"></p>
+        </form>
         <form id="territoryForm" class="border border-black p-6 bg-[#FAF9F6] space-y-4 mb-8">
             <p class="upload-hint">Editá la sección Our territory de Studio. Fondos JPG, PNG, WebP o GIF animado: pegá una URL HTTPS directa. Con dos archivos se mantiene la transición; si el segundo queda vacío, se muestra solo el primero.</p>
             <label class="block font-bold text-sm">Título<textarea id="territoryTitle" class="block w-full border p-3 font-normal" rows="2" maxlength="300" required></textarea></label>
@@ -159,7 +174,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             if (method === 'GET' || method === 'HEAD') return originalFetch(url, options);
             const allowed=(String(url)===API_BASE+'/api/info'&&method==='POST')||(String(url)===API_BASE+'/api/redes'&&method==='POST')||(String(url)===API_BASE+'/api/colores'&&method==='POST')||(String(url)===API_BASE+'/api/proyectos'&&['POST','PUT'].includes(method));
             if(!allowed||location.origin!==API_BASE||!document.body.classList.contains('cms-unlocked'))return new Response('{}',{status:403});
-            if(String(url)===API_BASE+'/api/info'){try{const p=JSON.parse(options.body);if(Object.keys(p).length!==1||!['crew','logos','webCopy','webCapabilities','webTerritory','webTranslations'].includes(Object.keys(p)[0]))throw Error();}catch{return new Response('{}',{status:400});}}
+            if(String(url)===API_BASE+'/api/info'){try{const p=JSON.parse(options.body);if(Object.keys(p).length!==1||!['crew','logos','webCopy','webCapabilities','webTerritory','webTranslations','webShowreel'].includes(Object.keys(p)[0]))throw Error();}catch{return new Response('{}',{status:400});}}
             const token = document.getElementById('adminToken').value.trim();
             if (!token) return new Response('{}',{status:401});
             const response=await originalFetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});
@@ -220,15 +235,33 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
         function territoryPreview(i){const field=territoryFields['image'+i],img=document.getElementById('territoryPreview'+i),status=document.getElementById('territoryStatus'+i);const src=field.value.trim();img.hidden=true;img.removeAttribute('src');status.textContent='';if(!src)return;if(!validTerritoryURL(src)){status.textContent='Ingresá una URL HTTPS directa.';return;}img.onload=()=>{img.hidden=false;status.textContent='Vista previa disponible.';};img.onerror=()=>{img.hidden=true;status.textContent='No se pudo mostrar la imagen. Revisá el enlace.';};img.src=src;}
         for(const i of [1,2])territoryFields['image'+i].addEventListener('change',()=>territoryPreview(i));
         function loadTerritory(info){const values={...territoryDefaults,description:info.webCopy?.territoryCopy||territoryDefaults.description,...info.webTerritory};for(const [key,field] of Object.entries(territoryFields))field.value=typeof values[key]==='string'?values[key]:territoryDefaults[key];territoryPreview(1);territoryPreview(2);}
+        const showreelFields={loopSrc:document.getElementById('showreelLoop'),lightboxSrc:document.getElementById('showreelFull'),posterSrc:document.getElementById('showreelPoster'),ratio:document.getElementById('showreelRatio')};
+        const showreelStatus=document.getElementById('showreelSaveStatus'),showreelStage=document.getElementById('showreelPreview'),showreelPreviewStatus=document.getElementById('showreelPreviewStatus');
+        const showreelURL=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?u:null;}catch{return null;}};
+        function clearShowreelPreview(){for(const v of showreelStage.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}showreelStage.replaceChildren();showreelStage.hidden=true;showreelStage.style.display='none';showreelPreviewStatus.textContent='';}
+        function loadShowreel(info){const d=info.webShowreel;for(const [key,field] of Object.entries(showreelFields))field.value=typeof d?.[key]==='string'?d[key]:(key==='ratio'?'16:9':'');document.getElementById('showreelCurrent').textContent=d?'Showreel independiente configurado.':'Se mantiene el reel actual de la Home hasta que guardes este módulo.';clearShowreelPreview();}
+        function previewShowreel(key){clearShowreelPreview();const u=showreelURL(showreelFields[key].value.trim());if(!u){showreelPreviewStatus.textContent='Ingresá una URL HTTPS válida.';return;}if(key==='lightboxSrc'&&/(^|\.)vimeo\.com$|(^|\.)youtube\.com$|^youtu\.be$/.test(u.hostname)){window.open(u.href,'_blank','noopener,noreferrer');showreelPreviewStatus.textContent='Enlace abierto en una pestaña nueva.';return;}const el=document.createElement(key==='posterSrc'?'img':'video');el.style.cssText='max-width:100%;max-height:320px;object-fit:contain';if(key==='posterSrc')el.alt='Portada del showreel';else{el.controls=true;el.playsInline=true;el.preload='metadata';}el.addEventListener('error',()=>{showreelPreviewStatus.textContent='No se pudo cargar el archivo. Revisá el enlace y el formato.';});showreelStage.hidden=false;showreelStage.style.display='flex';showreelStage.append(el);el.src=u.href;}
+        document.getElementById('showreelTestLoop').onclick=()=>previewShowreel('loopSrc');
+        document.getElementById('showreelTestFull').onclick=()=>previewShowreel('lightboxSrc');
+        document.getElementById('showreelTestPoster').onclick=()=>previewShowreel('posterSrc');
+        Object.values(showreelFields).forEach(f=>f.addEventListener('change',clearShowreelPreview));
+        document.getElementById('cmsLock').addEventListener('click',clearShowreelPreview);
+        document.getElementById('showreelForm').addEventListener('submit',async e=>{
+            e.preventDefault();if(!formState.info||!document.body.classList.contains('cms-unlocked'))return;
+            const d=Object.fromEntries(Object.entries(showreelFields).map(([key,field])=>[key,field.value.trim()]));
+            if(!showreelURL(d.lightboxSrc)||!(d.loopSrc||d.posterSrc)||(d.loopSrc&&!showreelURL(d.loopSrc))||(d.posterSrc&&!showreelURL(d.posterSrc))){showreelStatus.textContent='Completá el reel completo y al menos un loop o portada con URLs HTTPS válidas.';return;}
+            const button=e.target.querySelector('[type=submit]');button.disabled=true;showreelStatus.textContent='Guardando…';
+            try{const r=await fetch(API_BASE+'/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({webShowreel:d})});if(!r.ok||!(await r.json()).success)throw Error('HTTP '+r.status);document.getElementById('showreelCurrent').textContent='Showreel independiente configurado.';showreelStatus.textContent='Guardado. Recargá la Home para verificar el resultado.';}catch(err){showreelStatus.textContent='No se pudo guardar. '+err.message;}finally{button.disabled=false;}
+        });
         const formState={info:false,colores:false,redes:false};
-        function enableForms(group,enabled){const ids=group==='info'?['infoTextosForm','infoLogosForm','infoServiciosForm','infoCrewForm','territoryForm']:group==='colores'?['colorForm']:['redesForm'];for(const id of ids){const b=document.querySelector('#'+id+' [type=submit]');b.disabled=!enabled;b.title=enabled?'':'Esperando la carga de datos';}}
+        function enableForms(group,enabled){const ids=group==='info'?['infoTextosForm','infoLogosForm','infoServiciosForm','infoCrewForm','territoryForm','showreelForm']:group==='colores'?['colorForm']:['redesForm'];for(const id of ids){const b=document.querySelector('#'+id+' [type=submit]');b.disabled=!enabled;b.title=enabled?'':'Esperando la carga de datos';}}
         Object.keys(formState).forEach(k=>enableForms(k,false));
         async function cargarDatos() {
             try {
                 const resInfo = await fetch(`${API_BASE}/api/info`);
                 if(!resInfo.ok)throw Error('Info HTTP '+resInfo.status);const info = await resInfo.json();
                 if (info) {
-                    loadTerritory(info);loadLocaleDrafts(info);
+                    loadTerritory(info);loadLocaleDrafts(info);loadShowreel(info);
                     for(const item of copyFields){document.getElementById('copy-'+item.key).value=info.webCopy?.[item.key]||item.value;}
                     
                     if (info.logos && Array.isArray(info.logos)) {
@@ -387,7 +420,7 @@ button.disabled=true;try{const r=await originalFetch(API_BASE+'/api/admin/restor
 <div class="flex gap-2 flex-wrap mt-4"><input id="mediaPickSearch" aria-label="Buscar por nombre" placeholder="Buscar archivo" class="border p-2"><select id="mediaPickCategory" aria-label="Filtrar carpeta" class="border p-2"><option value="all">Todas las carpetas</option><option value="portfolio">Portfolio</option><option value="territory">Our Territory</option><option value="people">People</option><option value="logos">Clientes</option><option value="home">Home / Reel</option><option value="other">Otros</option></select><select id="mediaPickType" aria-label="Filtrar formato" class="border p-2"><option value="all">Todos los formatos</option><option value="image">Imágenes</option><option value="video">Videos</option></select><button type="button" id="mediaPickRefresh" class="border">Actualizar</button></div>
 <p id="mediaPickStatus" class="text-sm mt-3" role="status"></p><div id="mediaPickRows" class="media-grid"></div></dialog>
 <dialog id="mediaPreview" aria-labelledby="mediaPreviewTitle"><div class="flex items-start justify-between gap-3"><div><h2 id="mediaPreviewTitle" class="font-black text-xl"></h2><p id="mediaPreviewMeta" class="text-sm"></p></div><button type="button" id="mediaPreviewClose" class="border">Cerrar</button></div><div id="mediaPreviewStage"></div><p id="mediaPreviewStatus" role="status" class="text-sm"></p><div class="flex flex-wrap gap-3 items-center"><a id="mediaPreviewLink" target="_blank" rel="noopener noreferrer" class="underline">Ver enlace directo ↗</a><button type="button" id="mediaPreviewUse" class="bg-black text-white font-bold" hidden>Usar archivo</button></div></dialog>
-<script src="/wv-media-v58.js"></script>
+<script src="/wv-media-v59.js"></script>
 <style>#drivePicker{width:min(760px,calc(100vw - 24px));max-height:90vh;overflow:auto;padding:clamp(16px,3vw,24px);color:var(--ink);background:#fff;border:1px solid var(--ink)}#drivePicker::backdrop{background:#0007}#driveRows{max-height:42vh;overflow:auto;border-top:1px solid #dce5f2;margin:12px 0}.drive-file{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid #dce5f2;flex-wrap:wrap}.drive-file label{display:flex;gap:10px;align-items:center;min-width:0;overflow-wrap:anywhere}.drive-file input[type=checkbox],#driveSelectAll{width:18px;height:18px;flex:none}.drive-file button{overflow-wrap:anywhere;text-align:left}.drive-file small{font-size:11px;color:#46566c}#driveCrumbs button{font-size:11px;padding:6px 9px;overflow-wrap:anywhere}#driveStatus{overflow-wrap:anywhere}#drivePicker button:disabled{opacity:.45}</style>
 <dialog id="drivePicker" aria-labelledby="driveTitle">
 <div class="flex items-center justify-between gap-3"><h2 id="driveTitle" class="font-black text-xl">Importar desde Google Drive</h2><button type="button" id="driveClose" class="border">Cerrar</button></div>

@@ -27,7 +27,8 @@ function buildUsage(content,base){
  if(Array.isArray(info.crew))info.crew.forEach((p,i)=>walk(p,{section:'People',label:String(p?.nombre||'Integrante'),visible:p?.visible!==false,index:i},'Equipo'));
  if(Array.isArray(info.logos))info.logos.forEach((v,i)=>walk(v,{section:'Clientes',label:'Logo '+(i+1),visible:true,index:i},'Logo'));
  if(info.webTerritory){const meta={section:'Our Territory',label:'Fondos y contenido',visible:true,index:0};for(const [k,v] of Object.entries(info.webTerritory))walk(v,meta,({image1:'Fondo 1',image2:'Fondo 2'})[k]||k);}
- for(const [k,v] of Object.entries(info))if(!['crew','logos','webTerritory'].includes(k))walk(v,{section:'Studio / Home',label:'Contenido web',visible:null,index:0},k);
+ if(info.webShowreel){const meta={section:'Home / Reel',label:'Showreel',visible:true,index:0};for(const [k,v] of Object.entries(info.webShowreel))walk(v,meta,({loopSrc:'Loop',lightboxSrc:'Reel completo',posterSrc:'Portada'})[k]||k);}
+ for(const [k,v] of Object.entries(info))if(!['crew','logos','webTerritory','webShowreel'].includes(k))walk(v,{section:'Studio / Home',label:'Contenido web',visible:null,index:0},k);
  if(content.redes)walk(content.redes,{section:'Redes',label:'Enlaces',visible:null,index:0},'');
  if(content.colores)walk(content.colores,{section:'Identidad',label:'Configuración',visible:null,index:0},'');
  return {references:refs,checkedAt:new Date().toISOString(),scope:'development-cms'};
