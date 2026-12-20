@@ -99,6 +99,16 @@ const mediaStorage=require('./media-storage');
 mediaStorage.install(app);
 const driveMedia=require('./drive-media');
 const driveConnector=driveMedia.install(app);
+const mediaUsage=require('./media-usage');
+async function readMediaUsage(){
+    const snapshot=firestoreEnabled?await store.snapshot():{proyectos:readJson(pathProyectos,[]),info:readJson(pathInfo,{}),colores:readJson(pathColores,[]),redes:readJson(pathRedes,{})};
+    if(!isRecord(snapshot.info))throw Error('INVALID_CMS_DATA');
+    return mediaUsage.buildUsage({...snapshot,info:{...defaultInfo,...snapshot.info}},mediaStorage.config().base);
+}
+app.get('/api/admin/media/usage',async(req,res)=>{
+    try{res.json(await readMediaUsage());}
+    catch(err){console.error('Media usage check: FAILED');res.status(503).json({error:'No se pudo verificar el uso en el CMS.'});}
+});
 app.post('/api/admin/validate', (req,res)=>{res.set('Cache-Control','no-store');res.json({success:true});});
 app.get('/api/admin/storage',async(req,res)=>{if(!firestoreEnabled)return res.json({mode:'local',initialized:true});try{const data=await store.snapshot();res.json({mode:'firestore',initialized:true,projects:data.proyectos.length,languages:Object.keys(data.info.webTranslations||{})});}catch(err){if(err instanceof StorageError&&err.code==='NOT_INITIALIZED')return res.json({mode:'firestore',initialized:false});writeFailure(res,err);}});
 app.get('/api/analytics-config',(req,res)=>{const id=(process.env.WV_GA4_MEASUREMENT_ID||'').trim();res.set('Cache-Control','no-store');res.json({measurementId:/^G-[A-Z0-9]{6,20}$/.test(id)?id:null});});
@@ -297,5 +307,5 @@ app.use((err,req,res,next)=>{
     return res.status(500).json({error:'Request failed'});
 });
 
-app.listen(PORT, () => {console.log('Servidor W&V Listo en puerto: '+PORT);if(process.env.WV_R2_ENDPOINT){try{mediaStorage.list(mediaStorage.config()).then(d=>console.log('Media R2 check: OK ('+d.items.length+' assets)')).catch(e=>console.error('Media R2 check: '+(/^R2_HTTP_\d+$/.test(e.message)?e.message:'FAILED')));}catch(e){console.error('Media R2 check: NOT_CONFIGURED');}}if(process.env.WV_MEDIA_DRIVE_FOLDER_ID)driveConnector.browse().then(d=>console.log('Drive media check: OK ('+d.items.length+' items on first page)')).catch(e=>console.error('Drive media check: '+driveMedia.safeCode(e)));if(sheetsReady())sheetRequest('Consultas!A1:A1').then(data=>console.log('Contact sheet check: '+(data.values?.[0]?.[0]==='ID consulta'?'OK':'HEADER_MISMATCH'))).catch(err=>console.error('Contact sheet check: '+safeContactError(err)));});
+app.listen(PORT, () => {console.log('Servidor W&V Listo en puerto: '+PORT);if(process.env.WV_R2_ENDPOINT){try{mediaStorage.list(mediaStorage.config()).then(d=>console.log('Media R2 check: OK ('+d.items.length+' assets)')).catch(e=>console.error('Media R2 check: '+(/^R2_HTTP_\d+$/.test(e.message)?e.message:'FAILED')));}catch(e){console.error('Media R2 check: NOT_CONFIGURED');}}if(process.env.WV_R2_ENDPOINT)readMediaUsage().then(d=>console.log('Media usage check: OK ('+Object.keys(d.references).length+' referenced R2 keys)')).catch(()=>console.error('Media usage check: FAILED'));if(process.env.WV_MEDIA_DRIVE_FOLDER_ID)driveConnector.browse().then(d=>console.log('Drive media check: OK ('+d.items.length+' items on first page)')).catch(e=>console.error('Drive media check: '+driveMedia.safeCode(e)));if(sheetsReady())sheetRequest('Consultas!A1:A1').then(data=>console.log('Contact sheet check: '+(data.values?.[0]?.[0]==='ID consulta'?'OK':'HEADER_MISMATCH'))).catch(err=>console.error('Contact sheet check: '+safeContactError(err)));});
 
