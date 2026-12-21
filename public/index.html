@@ -759,7 +759,7 @@ function applyCMSCopy(info){
 async function cargarContenidosDesdeBackend(){
           await Promise.allSettled([
             (async()=>{try{const data=await readCMS('proyectos');if(!Array.isArray(data))throw Error('Formato inválido');const rows=data.filter(p=>p&&typeof p==='object'&&p.visible!==false);ARCHIVO_DESTACADOS=rows.filter(p=>p.seccion==='destacados').slice(0,3);ARCHIVO_PORTFOLIO=rows.filter(p=>p.seccion==='portfolio');cmsProjectStatus='ready';if(ARCHIVO_DESTACADOS.length)renderizarDestacados();}catch(e){cmsProjectStatus='error';console.warn('CMS proyectos',e);}finally{renderizarPortfolio();}})(),
-            (async()=>{try{const info=await readCMS('info');if(!info||typeof info!=='object')throw Error('Formato inválido');applyShowreel(info.webShowreel);applyCMSCopy(wvLocalizedInfo(info));applyTerritory(wvLocalizedInfo(info));renderStudioPeople(Array.isArray(info.crew)?info.crew.filter(c=>c&&c.visible!==false):[]);POOL_LOGOS=(Array.isArray(info.logos)?info.logos:[]).filter(l=>typeof l==='string'&&l.trim()).map(l=>({src:l.trim(),alt:'Cliente'}));renderHomeLogos(POOL_LOGOS);}catch(e){console.warn('CMS info',e);}})()
+            (async()=>{try{const info=await readCMS('info');if(!info||typeof info!=='object')throw Error('Formato inválido');applyShowreel(info.webShowreel);applyApproach(info.webApproach);applyCMSCopy(wvLocalizedInfo(info));applyTerritory(wvLocalizedInfo(info));renderStudioPeople(Array.isArray(info.crew)?info.crew.filter(c=>c&&c.visible!==false):[]);POOL_LOGOS=(Array.isArray(info.logos)?info.logos:[]).filter(l=>typeof l==='string'&&l.trim()).map(l=>({src:l.trim(),alt:'Cliente'}));renderHomeLogos(POOL_LOGOS);}catch(e){console.warn('CMS info',e);}})()
           ]);
         }
 
@@ -769,6 +769,19 @@ async function cargarContenidosDesdeBackend(){
             else { t.style.maxHeight = '0px'; setTimeout(() => { t.classList.remove('mt-4'); }, 500); }
         }
 
+        function applyApproach(data){
+            if(!data||typeof data!=='object')return;
+            const url=s=>{if(typeof s!=='string'||!s)return '';try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch{return '';}};
+            const videoSrc=url(data.videoSrc),posterSrc=url(data.posterSrc);
+            if(!(videoSrc||posterSrc))return;
+            const v=document.getElementById('approach-video');
+            if(posterSrc)v.dataset.wvPoster=posterSrc;else delete v.dataset.wvPoster;
+            if(v.getAttribute('poster')!==posterSrc)v.removeAttribute('poster');
+            if(videoSrc)v.dataset.wvSrc=videoSrc;else delete v.dataset.wvSrc;
+            if(v.hasAttribute('src')&&v.getAttribute('src')!==videoSrc){v.pause();v.removeAttribute('src');v.load();}
+            v.addEventListener('error',()=>{if(!videoSrc||v.getAttribute('src')!==videoSrc)return;delete v.dataset.wvSrc;v.pause();v.removeAttribute('src');v.load();wvSyncAmbient(v);});
+            wvSyncAmbient(v);
+        }
         function applyShowreel(data){
             const url=s=>{if(typeof s!=='string'||!s)return '';try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch{return '';}};
             if(!data||typeof data!=='object')return;

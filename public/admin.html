@@ -38,6 +38,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
         <nav id="cmsNav" aria-label="Módulos del CMS"><button type="button" id="cmsMenuToggle" aria-expanded="false" aria-controls="cmsMenuLinks"><span><small>SECCIÓN ACTUAL</small><strong id="cmsActiveLabel">Portfolio</strong></span><span aria-hidden="true">☰</span></button><div id="cmsMenuLinks">
         <a class="border-r border-b border-black p-4" href="#cmsForm">Portfolio ↘</a><a class="border-r border-b border-black p-4" href="#mediaLibrary">Media Library ↘</a>
         <a class="border-r border-b border-black p-4" href="#infoTextosForm">Textos web ↘</a>
+        <a class="border-r border-b border-black p-4" href="#approachForm">Home / What we do ↘</a>
         <a class="border-r border-b border-black p-4" href="#showreelForm">Home / Showreel ↘</a>
         <a class="border-r border-b border-black p-4" href="#territoryForm">Our territory ↘</a>
         <a class="border-r border-b border-black p-4" href="#infoLogosForm">Clientes ↘</a>
@@ -82,6 +83,18 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             <button type="submit" class="bg-black text-white px-4 py-3 uppercase font-bold text-[10px] hover:bg-zinc-800">Guardar Textos</button>
         </form>
 
+        <form id="approachForm" class="border border-black p-6 bg-[#FAF9F6] space-y-4 mb-8">
+            <h3 class="text-xs uppercase tracking-widest font-black">// Home / What we do</h3>
+            <p class="upload-hint">Video de fondo independiente del showreel. Subí un MP4 optimizado a Media Library (carpeta Home), desde tu computadora o Google Drive. Después elegilo aquí o pegá una URL HTTPS directa. Se reproduce en loop, sin sonido, detrás de Think / Create / Produce / Evolve.</p>
+            <p id="approachCurrent" class="text-sm font-bold">Cargando configuración…</p>
+            <div class="grid gap-4">
+                <div><label for="approachVideo" class="block font-bold text-sm">Video de fondo (MP4)</label><input id="approachVideo" type="url" maxlength="2048" class="block w-full border p-2" placeholder="https://..."></div>
+                <div><label for="approachPoster" class="block font-bold text-sm">Imagen de portada (opcional si hay video)</label><input id="approachPoster" type="url" maxlength="2048" class="block w-full border p-2" placeholder="https://..."><p class="upload-hint">Se muestra mientras carga el video, si falla la reproducción o si el visitante prefiere reducir el movimiento. Si dejás el video vacío, se muestra solo la portada.</p></div>
+            </div>
+            <div class="flex gap-2 flex-wrap"><button type="button" id="approachTestVideo" class="border">Probar video</button><button type="button" id="approachTestPoster" class="border">Probar portada</button></div>
+            <div id="approachPreview" class="bg-black justify-center" style="display:none" hidden></div><p id="approachPreviewStatus" class="text-sm" role="status"></p>
+            <button type="submit" class="bg-black text-white px-4 py-3 uppercase font-bold text-[10px]">Guardar What we do</button><p id="approachSaveStatus" role="status" class="text-sm"></p>
+        </form>
         <form id="showreelForm" class="border border-black p-6 bg-[#FAF9F6] space-y-4 mb-8">
             <h3 class="text-xs uppercase tracking-widest font-black">// Home / Showreel</h3>
             <p class="upload-hint">El reel de la Home es independiente del Portfolio. Elegí un archivo de Media Library o pegá una URL HTTPS. Los MP4 deben estar listos para web.</p>
@@ -174,7 +187,7 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             if (method === 'GET' || method === 'HEAD') return originalFetch(url, options);
             const allowed=(String(url)===API_BASE+'/api/info'&&method==='POST')||(String(url)===API_BASE+'/api/redes'&&method==='POST')||(String(url)===API_BASE+'/api/colores'&&method==='POST')||(String(url)===API_BASE+'/api/proyectos'&&['POST','PUT'].includes(method));
             if(!allowed||location.origin!==API_BASE||!document.body.classList.contains('cms-unlocked'))return new Response('{}',{status:403});
-            if(String(url)===API_BASE+'/api/info'){try{const p=JSON.parse(options.body);if(Object.keys(p).length!==1||!['crew','logos','webCopy','webCapabilities','webTerritory','webTranslations','webShowreel'].includes(Object.keys(p)[0]))throw Error();}catch{return new Response('{}',{status:400});}}
+            if(String(url)===API_BASE+'/api/info'){try{const p=JSON.parse(options.body);if(Object.keys(p).length!==1||!['crew','logos','webCopy','webCapabilities','webTerritory','webTranslations','webShowreel','webApproach'].includes(Object.keys(p)[0]))throw Error();}catch{return new Response('{}',{status:400});}}
             const token = document.getElementById('adminToken').value.trim();
             if (!token) return new Response('{}',{status:401});
             const response=await originalFetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});
@@ -253,15 +266,31 @@ body.cms-layout-ready{padding:0!important;max-width:none!important;margin:0!impo
             const button=e.target.querySelector('[type=submit]');button.disabled=true;showreelStatus.textContent='Guardando…';
             try{const r=await fetch(API_BASE+'/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({webShowreel:d})});if(!r.ok||!(await r.json()).success)throw Error('HTTP '+r.status);document.getElementById('showreelCurrent').textContent='Showreel independiente configurado.';showreelStatus.textContent='Guardado. Recargá la Home para verificar el resultado.';}catch(err){showreelStatus.textContent='No se pudo guardar. '+err.message;}finally{button.disabled=false;}
         });
+        const approachFields={videoSrc:document.getElementById('approachVideo'),posterSrc:document.getElementById('approachPoster')};
+        const approachStage=document.getElementById('approachPreview'),approachStatus=document.getElementById('approachSaveStatus'),approachPreviewStatus=document.getElementById('approachPreviewStatus'),approachCurrent=document.getElementById('approachCurrent');
+        function clearApproachPreview(){for(const v of approachStage.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}approachStage.replaceChildren();approachStage.hidden=true;approachStage.style.display='none';approachPreviewStatus.textContent='';}
+        function loadApproach(info){const d=info.webApproach;for(const [key,field] of Object.entries(approachFields))field.value=typeof d?.[key]==='string'?d[key]:'';approachCurrent.textContent=d?'Contenido de What we do configurado.':'Se mantiene el video original hasta que guardes este módulo.';clearApproachPreview();}
+        function previewApproach(key){clearApproachPreview();const u=showreelURL(approachFields[key].value.trim());if(!u){approachPreviewStatus.textContent='Ingresá una URL HTTPS válida.';return;}const el=document.createElement(key==='videoSrc'?'video':'img');el.style.cssText='max-width:100%;max-height:320px;object-fit:contain';if(key==='videoSrc'){el.controls=true;el.muted=true;el.loop=true;el.playsInline=true;el.preload='metadata';}else el.alt='Portada de What we do';el.addEventListener('error',()=>{approachPreviewStatus.textContent='No se pudo cargar el archivo. Revisá el enlace y el formato.';});approachStage.hidden=false;approachStage.style.display='flex';approachStage.append(el);el.src=u.href;}
+        document.getElementById('approachTestVideo').onclick=()=>previewApproach('videoSrc');
+        document.getElementById('approachTestPoster').onclick=()=>previewApproach('posterSrc');
+        Object.values(approachFields).forEach(f=>f.addEventListener('change',clearApproachPreview));
+        document.getElementById('cmsLock').addEventListener('click',clearApproachPreview);
+        document.getElementById('approachForm').addEventListener('submit',async e=>{
+            e.preventDefault();if(!formState.info||!document.body.classList.contains('cms-unlocked'))return;
+            const d=Object.fromEntries(Object.entries(approachFields).map(([key,field])=>[key,field.value.trim()]));
+            if(!(d.videoSrc||d.posterSrc)||(d.videoSrc&&!showreelURL(d.videoSrc))||(d.posterSrc&&!showreelURL(d.posterSrc))){approachStatus.textContent='Ingresá al menos un video o portada con URL HTTPS válida.';return;}
+            const button=e.target.querySelector('[type=submit]');button.disabled=true;approachStatus.textContent='Guardando…';
+            try{const r=await fetch(API_BASE+'/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({webApproach:d})});if(!r.ok||!(await r.json()).success)throw Error('HTTP '+r.status);approachCurrent.textContent='Contenido de What we do configurado.';approachStatus.textContent='Guardado. Recargá la Home para ver el resultado.';}catch(err){approachStatus.textContent='No se pudo guardar. '+err.message;}finally{button.disabled=false;}
+        });
         const formState={info:false,colores:false,redes:false};
-        function enableForms(group,enabled){const ids=group==='info'?['infoTextosForm','infoLogosForm','infoServiciosForm','infoCrewForm','territoryForm','showreelForm']:group==='colores'?['colorForm']:['redesForm'];for(const id of ids){const b=document.querySelector('#'+id+' [type=submit]');b.disabled=!enabled;b.title=enabled?'':'Esperando la carga de datos';}}
+        function enableForms(group,enabled){const ids=group==='info'?['infoTextosForm','infoLogosForm','infoServiciosForm','infoCrewForm','territoryForm','showreelForm','approachForm']:group==='colores'?['colorForm']:['redesForm'];for(const id of ids){const b=document.querySelector('#'+id+' [type=submit]');b.disabled=!enabled;b.title=enabled?'':'Esperando la carga de datos';}}
         Object.keys(formState).forEach(k=>enableForms(k,false));
         async function cargarDatos() {
             try {
                 const resInfo = await fetch(`${API_BASE}/api/info`);
                 if(!resInfo.ok)throw Error('Info HTTP '+resInfo.status);const info = await resInfo.json();
                 if (info) {
-                    loadTerritory(info);loadLocaleDrafts(info);loadShowreel(info);
+                    loadTerritory(info);loadLocaleDrafts(info);loadShowreel(info);loadApproach(info);
                     for(const item of copyFields){document.getElementById('copy-'+item.key).value=info.webCopy?.[item.key]||item.value;}
                     
                     if (info.logos && Array.isArray(info.logos)) {
@@ -420,7 +449,7 @@ button.disabled=true;try{const r=await originalFetch(API_BASE+'/api/admin/restor
 <div class="flex gap-2 flex-wrap mt-4"><input id="mediaPickSearch" aria-label="Buscar por nombre" placeholder="Buscar archivo" class="border p-2"><select id="mediaPickCategory" aria-label="Filtrar carpeta" class="border p-2"><option value="all">Todas las carpetas</option><option value="portfolio">Portfolio</option><option value="territory">Our Territory</option><option value="people">People</option><option value="logos">Clientes</option><option value="home">Home / Reel</option><option value="other">Otros</option></select><select id="mediaPickType" aria-label="Filtrar formato" class="border p-2"><option value="all">Todos los formatos</option><option value="image">Imágenes</option><option value="video">Videos</option></select><button type="button" id="mediaPickRefresh" class="border">Actualizar</button></div>
 <p id="mediaPickStatus" class="text-sm mt-3" role="status"></p><div id="mediaPickRows" class="media-grid"></div></dialog>
 <dialog id="mediaPreview" aria-labelledby="mediaPreviewTitle"><div class="flex items-start justify-between gap-3"><div><h2 id="mediaPreviewTitle" class="font-black text-xl"></h2><p id="mediaPreviewMeta" class="text-sm"></p></div><button type="button" id="mediaPreviewClose" class="border">Cerrar</button></div><div id="mediaPreviewStage"></div><p id="mediaPreviewStatus" role="status" class="text-sm"></p><div class="flex flex-wrap gap-3 items-center"><a id="mediaPreviewLink" target="_blank" rel="noopener noreferrer" class="underline">Ver enlace directo ↗</a><button type="button" id="mediaPreviewUse" class="bg-black text-white font-bold" hidden>Usar archivo</button></div></dialog>
-<script src="/wv-media-v59.js"></script>
+<script src="/wv-media-v59.js?v=65"></script>
 <style>#drivePicker{width:min(760px,calc(100vw - 24px));max-height:90vh;overflow:auto;padding:clamp(16px,3vw,24px);color:var(--ink);background:#fff;border:1px solid var(--ink)}#drivePicker::backdrop{background:#0007}#driveRows{max-height:42vh;overflow:auto;border-top:1px solid #dce5f2;margin:12px 0}.drive-file{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid #dce5f2;flex-wrap:wrap}.drive-file label{display:flex;gap:10px;align-items:center;min-width:0;overflow-wrap:anywhere}.drive-file input[type=checkbox],#driveSelectAll{width:18px;height:18px;flex:none}.drive-file button{overflow-wrap:anywhere;text-align:left}.drive-file small{font-size:11px;color:#46566c}#driveCrumbs button{font-size:11px;padding:6px 9px;overflow-wrap:anywhere}#driveStatus{overflow-wrap:anywhere}#drivePicker button:disabled{opacity:.45}</style>
 <dialog id="drivePicker" aria-labelledby="driveTitle">
 <div class="flex items-center justify-between gap-3"><h2 id="driveTitle" class="font-black text-xl">Importar desde Google Drive</h2><button type="button" id="driveClose" class="border">Cerrar</button></div>

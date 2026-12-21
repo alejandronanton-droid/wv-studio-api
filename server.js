@@ -159,6 +159,11 @@ const validShowreel = v => {
     const https=s=>{if(typeof s!=='string'||s.length>2048||s!==s.trim())return false;try{const u=new URL(s);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}};
     return typeof v.loopSrc==='string'&&typeof v.posterSrc==='string'&&!!(v.loopSrc||v.posterSrc)&&https(v.lightboxSrc)&&(!v.loopSrc||https(v.loopSrc))&&(!v.posterSrc||https(v.posterSrc));
 };
+const validApproach = v => {
+    if(!isRecord(v)||Object.keys(v).length!==2||typeof v.videoSrc!=='string'||typeof v.posterSrc!=='string'||!(v.videoSrc||v.posterSrc))return false;
+    const https=s=>{if(s.length>2048||s!==s.trim())return false;try{const u=new URL(s);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}};
+    return (!v.videoSrc||https(v.videoSrc))&&(!v.posterSrc||https(v.posterSrc));
+};
 const validProject = p => isRecord(p) && typeof p.titulo === 'string' && !!p.titulo.trim() && validItemTranslations(p.translations,['descripcion','creditos']);
 function revision(value) { return '"' + crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex') + '"'; }
 
@@ -166,6 +171,7 @@ app.post('/api/info',async(req,res)=> {
     const body=req.body;
     if(!isRecord(body)) return res.status(400).json({error:'Invalid info'});
     if('webTranslations' in body){const t=body.webTranslations;const keys=new Set(["heroTitle","heroCopy","approachCopy","peopleCopy","experienceCopy","studioTitle","studioCopy","collectiveCopy","workCopy","contactCopy","territoryTitle","territoryCopy","capCreative","capProduction","capPost","capLab"]);if(!isRecord(t)||Object.keys(t).length!==1||Object.entries(t).some(([lang,fields])=>!['en','pt'].includes(lang)||!isRecord(fields)||Object.entries(fields).some(([key,value])=>!keys.has(key)||typeof value!=='string'||value.length>1500||!value.trim())))return res.status(400).json({error:'Invalid translations'});}
+    if('webApproach' in body && !validApproach(body.webApproach))return res.status(400).json({error:'Invalid What we do media'});
     if('webShowreel' in body && !validShowreel(body.webShowreel))return res.status(400).json({error:'Invalid showreel'});
     if('webCopy' in body && (!isRecord(body.webCopy) || Object.values(body.webCopy).some(v=>typeof v!=='string'||v.length>1500))) return res.status(400).json({error:'Invalid copy'});
     if('webTerritory' in body){const t=body.webTerritory;const https=v=>{try{return new URL(v).protocol==='https:'}catch{return false;}};if(!isRecord(t)||typeof t.title!=='string'||!t.title.trim()||t.title.length>300||typeof t.description!=='string'||!t.description.trim()||t.description.length>1500||typeof t.image1!=='string'||t.image1.length>2048||!https(t.image1)||typeof t.image2!=='string'||t.image2.length>2048||(t.image2&&!https(t.image2)))return res.status(400).json({error:'Invalid territory'});}
@@ -198,13 +204,14 @@ app.get('/api/admin/backup',async(req,res)=>{
 
 function validateBackup(s){
     if(!isRecord(s)||s.format!=='wv-cms-backup-v1'||s.environment!=='development'||!Array.isArray(s.proyectos)||s.proyectos.some(p=>!validProject(p))||!isRecord(s.info)||!Array.isArray(s.colores)||s.colores.some(p=>!isRecord(p)||!/^#[0-9a-f]{6}$/i.test(p.claro)||!/^#[0-9a-f]{6}$/i.test(p.oscuro))||!isRecord(s.redes)||Object.values(s.redes).some(v=>typeof v!=='string'))return false;
-    const allowed=new Set(['textoDestacado','textoManifiesto','logos','servicios','crew','webCopy','webTerritory','webCapabilities','webTranslations','webShowreel']);
+    const allowed=new Set(['textoDestacado','textoManifiesto','logos','servicios','crew','webCopy','webTerritory','webCapabilities','webTranslations','webShowreel','webApproach']);
     if(Object.keys(s.info).some(k=>!allowed.has(k)))return false;
     const i=s.info;
     if(i.logos!==undefined&&(!Array.isArray(i.logos)||i.logos.some(v=>typeof v!=='string')))return false;
     if(i.crew!==undefined&&(!Array.isArray(i.crew)||i.crew.some(v=>!isRecord(v)||typeof v.nombre!=='string'||!validItemTranslations(v.translations,['cargo','bio']))))return false;
     if(i.webCopy!==undefined&&(!isRecord(i.webCopy)||Object.values(i.webCopy).some(v=>typeof v!=='string'||v.length>1500)))return false;
     if(i.webTranslations!==undefined&&(!isRecord(i.webTranslations)||Object.entries(i.webTranslations).some(([l,v])=>!['en','pt'].includes(l)||!isRecord(v)||Object.values(v).some(x=>typeof x!=='string'||x.length>1500))))return false;
+    if(i.webApproach!==undefined&&!validApproach(i.webApproach))return false;
     if(i.webShowreel!==undefined&&!validShowreel(i.webShowreel))return false;
     if(i.webTerritory!==undefined&&(!isRecord(i.webTerritory)||Object.values(i.webTerritory).some(v=>typeof v!=='string')))return false;
     if(i.webCapabilities!==undefined&&(!Array.isArray(i.webCapabilities)||i.webCapabilities.some(v=>!isRecord(v)||typeof v.titulo!=='string'||typeof v.descripcion!=='string')))return false;

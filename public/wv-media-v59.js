@@ -20,8 +20,8 @@ function usage(i){if(!references)return 'unknown';const r=refs(i);if(!r.length)r
 const usageNames={unknown:'Uso sin verificar',free:'Sin referencias en CMS',visible:'En uso · visible',reference:'En uso · revisar',hidden:'En uso · ficha oculta'};
 function fits(i){
  if(!target)return true;
- if(target.matches('#territoryImage1,#territoryImage2,#logoUrl,.crew-foto,[name=posterSrc],#showreelPoster'))return i.type==='image';
- if(target.matches('#showreelLoop,#showreelFull'))return i.type==='video';
+ if(target.matches('#territoryImage1,#territoryImage2,#logoUrl,.crew-foto,[name=posterSrc],#showreelPoster,#approachPoster'))return i.type==='image';
+ if(target.matches('#showreelLoop,#showreelFull,#approachVideo'))return i.type==='video';
  if(target.matches('#cmsForm [name=previewSrc],#cmsForm [name=lightboxSrc]')){
   const type=$('cmsForm').elements.tipo.value;
   if(type==='image'||type==='foto')return i.type==='image';
@@ -123,6 +123,7 @@ upload.onclick=async()=>{if(busy||!selected.length||!unlocked())return;if(!confi
 function destinationLabel(field){
  if(field.matches('.crew-foto'))return 'People · '+(field.closest('.crew-item-row')?.querySelector('.crew-nombre')?.value||'Foto');
  if(field.id.startsWith('showreel'))return 'Home / Reel · '+({showreelLoop:'Loop',showreelFull:'Reel completo',showreelPoster:'Portada'})[field.id];
+ if(field.id.startsWith('approach'))return 'Home / What we do · '+(field.id==='approachVideo'?'Video':'Portada');
  if(field.id==='logoUrl')return 'Clientes · Logo';
  if(field.id.startsWith('territoryImage'))return 'Our Territory · Fondo '+field.id.slice(-1);
  const section=$('cmsForm').elements.seccion.value==='destacados'?'Home / Reel':'Portfolio';
@@ -131,7 +132,7 @@ function destinationLabel(field){
 $('mediaPickClose').onclick=()=>picker.close();
 picker.addEventListener('close',()=>{target=null;});
 function attach(){
- for(const field of document.querySelectorAll('#cmsForm [name=previewSrc],#cmsForm [name=lightboxSrc],#cmsForm [name=posterSrc],#territoryImage1,#territoryImage2,#logoUrl,.crew-foto,#showreelLoop,#showreelFull,#showreelPoster')){
+ for(const field of document.querySelectorAll('#cmsForm [name=previewSrc],#cmsForm [name=lightboxSrc],#cmsForm [name=posterSrc],#territoryImage1,#territoryImage2,#logoUrl,.crew-foto,#showreelLoop,#showreelFull,#showreelPoster,#approachVideo,#approachPoster')){
   if(field.dataset.mediaPicker)continue;field.dataset.mediaPicker='1';
   const b=button('Elegir de Media Library',async()=>{
    if(!unlocked())return;target=field;$('mediaPickTitle').textContent='Elegir archivo · '+destinationLabel(field);
