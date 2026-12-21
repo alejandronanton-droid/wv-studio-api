@@ -20,7 +20,8 @@ function usage(i){if(!references)return 'unknown';const r=refs(i);if(!r.length)r
 const usageNames={unknown:'Uso sin verificar',free:'Sin referencias en CMS',visible:'En uso · visible',reference:'En uso · revisar',hidden:'En uso · ficha oculta'};
 function fits(i){
  if(!target)return true;
- if(target.matches('#territoryImage1,#territoryImage2,#logoUrl,.crew-foto,[name=posterSrc],#showreelPoster,#approachPoster'))return i.type==='image';
+ if(target.matches('#territoryImage1,#territoryImage2'))return i.type==='image'||i.type==='video';
+ if(target.matches('#logoUrl,.crew-foto,[name=posterSrc],#showreelPoster,#approachPoster'))return i.type==='image';
  if(target.matches('#showreelLoop,#showreelFull,#approachVideo'))return i.type==='video';
  if(target.matches('#cmsForm [name=previewSrc],#cmsForm [name=lightboxSrc]')){
   const type=$('cmsForm').elements.tipo.value;
