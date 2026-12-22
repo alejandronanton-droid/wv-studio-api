@@ -111,7 +111,14 @@ app.get('/api/admin/media/usage',async(req,res)=>{
 });
 app.post('/api/admin/validate', (req,res)=>{res.set('Cache-Control','no-store');res.json({success:true});});
 app.get('/api/admin/storage',async(req,res)=>{if(!firestoreEnabled)return res.json({mode:'local',initialized:true});try{const data=await store.snapshot();res.json({mode:'firestore',initialized:true,projects:data.proyectos.length,languages:Object.keys(data.info.webTranslations||{})});}catch(err){if(err instanceof StorageError&&err.code==='NOT_INITIALIZED')return res.json({mode:'firestore',initialized:false});writeFailure(res,err);}});
-app.get('/api/analytics-config',(req,res)=>{const id=(process.env.WV_GA4_MEASUREMENT_ID||'').trim();res.set('Cache-Control','no-store');res.json({measurementId:/^G-[A-Z0-9]{6,20}$/.test(id)?id:null});});
+const marketingPatterns={gaId:/^G-[A-Z0-9]{6,20}$/,gtmId:/^GTM-[A-Z0-9]{4,20}$/,adsId:/^AW-\d{5,20}$/,adsLabel:/^[A-Za-z0-9_-]{1,100}$/,metaId:/^\d{5,25}$/};
+function marketingDefault(){const gaId=(process.env.WV_GA4_MEASUREMENT_ID||'').trim();return {mode:'direct',gaId:marketingPatterns.gaId.test(gaId)?gaId:'',gaEnabled:marketingPatterns.gaId.test(gaId),gtmId:'',adsId:'',adsLabel:'',adsEnabled:false,metaId:'',metaEnabled:false};}
+function validMarketing(v){if(!isRecord(v)||Object.keys(v).length!==9||!['direct','gtm'].includes(v.mode))return false;for(const [k,p] of Object.entries(marketingPatterns))if(typeof v[k]!=='string'||(v[k]!==''&&!p.test(v[k])))return false;for(const k of ['gaEnabled','adsEnabled','metaEnabled'])if(typeof v[k]!=='boolean')return false;return (!v.gaEnabled||!!v.gaId)&&(!v.adsEnabled||!!(v.adsId&&v.adsLabel))&&(!v.metaEnabled||!!v.metaId)&&(v.mode!=='gtm'||!!v.gtmId);}
+function marketingRevision(c){return revision(Object.fromEntries(Object.entries(c).sort(([a],[b])=>a.localeCompare(b))));}
+async function marketingRead(){const {value,version}=await readContent(pathInfo,{});if(!isRecord(value))throw Error('Invalid stored info');const config=value.webMarketing??marketingDefault();if(!validMarketing(config))throw Error('Invalid marketing config');return {value,version,config};}
+app.get('/api/admin/marketing',async(req,res)=>{try{const {config}=await marketingRead();res.set('ETag',marketingRevision(config));res.json(config);}catch(e){writeFailure(res,e);}});
+app.post('/api/admin/marketing',async(req,res)=>{if(!validMarketing(req.body))return res.status(400).json({error:'Identificadores o configuración inválidos.'});try{const {value,version,config}=await marketingRead();if(req.get('If-Match')!==marketingRevision(config))return res.status(409).json({error:'La configuración cambió. Recargá el panel.'});await saveContent(pathInfo,{...value,webMarketing:req.body},version);res.set('ETag',marketingRevision(req.body));res.json(req.body);}catch(e){writeFailure(res,e);}});
+app.get('/api/analytics-config',async(req,res)=>{res.set('Cache-Control','no-store');try{const {config:c}=await marketingRead();const direct=c.mode==='direct';res.json({measurementId:direct&&c.gaEnabled?c.gaId:null,gtmId:!direct?c.gtmId:null,adsId:direct&&c.adsEnabled?c.adsId:null,adsLabel:direct&&c.adsEnabled?c.adsLabel:null,metaId:direct&&c.metaEnabled?c.metaId:null});}catch(e){writeFailure(res,e);}});
 const seoRouteMeta={"/portfolio":["Portfolio | W&V Studio","Conocé los proyectos de W&V Studio en publicidad, contenido digital, producción audiovisual y postproducción."],"/studio":["Studio | W&V Studio","Un equipo de producción audiovisual con mirada latinoamericana. Creatividad, producción, postproducción y una red regional de talento."],"/contacto":["Contacto | W&V Studio","Contanos qué tenés en mente. Pensamos juntos la estrategia creativa, el rodaje, la postproducción y sus adaptaciones."]};
 for(const [route,[title,description]] of Object.entries(seoRouteMeta)){
     app.get(route,(req,res)=>{try{let html=fs.readFileSync(path.join(__dirname,'public','index.html'),'utf8');const t=title.replace(/&/g,'&amp;');html=html.replace(/<title>[^<]*<\/title>/,'<title>'+t+'</title>').replace(/(<meta name="description" content=")[^"]*"/,'$1'+description+'"').replace(/(<meta property="og:title" content=")[^"]*"/,'$1'+t+'"').replace(/(<meta property="og:description" content=")[^"]*"/,'$1'+description+'"');res.type('html').send(html);}catch{res.status(500).send('Página no disponible');}});
@@ -139,7 +146,7 @@ const defaultInfo = {
 };
 
 // Rutas de API
-app.get('/api/info',async(req,res)=>{try{const {value:info}=await readContent(pathInfo,{});if(!isRecord(info))throw Error('Invalid stored info');res.json({...defaultInfo,...info});}catch(err){writeFailure(res,err);}});
+app.get('/api/info',async(req,res)=>{try{const {value:info}=await readContent(pathInfo,{});if(!isRecord(info))throw Error('Invalid stored info');const {webMarketing,...publicInfo}=info;res.json({...defaultInfo,...publicInfo});}catch(err){writeFailure(res,err);}});
 
 // Development CMS: atomic writes and truthful error responses.
 function readJson(file, fallback) {
@@ -171,6 +178,7 @@ app.post('/api/info',async(req,res)=> {
     const body=req.body;
     if(!isRecord(body)) return res.status(400).json({error:'Invalid info'});
     if('webTranslations' in body){const t=body.webTranslations;const keys=new Set(["heroTitle","heroCopy","approachCopy","peopleCopy","experienceCopy","studioTitle","studioCopy","collectiveCopy","workCopy","contactCopy","territoryTitle","territoryCopy","capCreative","capProduction","capPost","capLab"]);if(!isRecord(t)||Object.keys(t).length!==1||Object.entries(t).some(([lang,fields])=>!['en','pt'].includes(lang)||!isRecord(fields)||Object.entries(fields).some(([key,value])=>!keys.has(key)||typeof value!=='string'||value.length>1500||!value.trim())))return res.status(400).json({error:'Invalid translations'});}
+    if('webMarketing' in body)return res.status(400).json({error:'Use marketing settings'});
     if('webApproach' in body && !validApproach(body.webApproach))return res.status(400).json({error:'Invalid What we do media'});
     if('webShowreel' in body && !validShowreel(body.webShowreel))return res.status(400).json({error:'Invalid showreel'});
     if('webCopy' in body && (!isRecord(body.webCopy) || Object.values(body.webCopy).some(v=>typeof v!=='string'||v.length>1500))) return res.status(400).json({error:'Invalid copy'});
@@ -204,13 +212,14 @@ app.get('/api/admin/backup',async(req,res)=>{
 
 function validateBackup(s){
     if(!isRecord(s)||s.format!=='wv-cms-backup-v1'||s.environment!=='development'||!Array.isArray(s.proyectos)||s.proyectos.some(p=>!validProject(p))||!isRecord(s.info)||!Array.isArray(s.colores)||s.colores.some(p=>!isRecord(p)||!/^#[0-9a-f]{6}$/i.test(p.claro)||!/^#[0-9a-f]{6}$/i.test(p.oscuro))||!isRecord(s.redes)||Object.values(s.redes).some(v=>typeof v!=='string'))return false;
-    const allowed=new Set(['textoDestacado','textoManifiesto','logos','servicios','crew','webCopy','webTerritory','webCapabilities','webTranslations','webShowreel','webApproach']);
+    const allowed=new Set(['textoDestacado','textoManifiesto','logos','servicios','crew','webCopy','webTerritory','webCapabilities','webTranslations','webShowreel','webApproach','webMarketing']);
     if(Object.keys(s.info).some(k=>!allowed.has(k)))return false;
     const i=s.info;
     if(i.logos!==undefined&&(!Array.isArray(i.logos)||i.logos.some(v=>typeof v!=='string')))return false;
     if(i.crew!==undefined&&(!Array.isArray(i.crew)||i.crew.some(v=>!isRecord(v)||typeof v.nombre!=='string'||!validItemTranslations(v.translations,['cargo','bio']))))return false;
     if(i.webCopy!==undefined&&(!isRecord(i.webCopy)||Object.values(i.webCopy).some(v=>typeof v!=='string'||v.length>1500)))return false;
     if(i.webTranslations!==undefined&&(!isRecord(i.webTranslations)||Object.entries(i.webTranslations).some(([l,v])=>!['en','pt'].includes(l)||!isRecord(v)||Object.values(v).some(x=>typeof x!=='string'||x.length>1500))))return false;
+    if(i.webMarketing!==undefined&&!validMarketing(i.webMarketing))return false;
     if(i.webApproach!==undefined&&!validApproach(i.webApproach))return false;
     if(i.webShowreel!==undefined&&!validShowreel(i.webShowreel))return false;
     if(i.webTerritory!==undefined&&(!isRecord(i.webTerritory)||Object.values(i.webTerritory).some(v=>typeof v!=='string')))return false;
