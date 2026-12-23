@@ -14,7 +14,11 @@ function send(name,params={}){
     const data={...params,page_location:safeLocation(name==='page_view'&&lastPage===null),page_referrer:'',environment:'development'};
     if(ga)window.gtag('event',name,{...data,send_to:cfg.measurementId,debug_mode:true});
     if(ads&&name==='generate_lead')window.gtag('event','conversion',{send_to:cfg.adsId+'/'+cfg.adsLabel,page_location:safeLocation(false)});
-    if(meta){const event={page_view:'PageView',project_view:'ViewContent',generate_lead:'Lead'}[name];if(event)window.fbq('trackSingle',cfg.metaId,event);}
+    if(meta){
+        // The pixel natively observes browser history in this SPA. Send only the initial PageView ourselves.
+        const event={project_view:'ViewContent',generate_lead:'Lead'}[name]||(name==='page_view'&&lastPage===null?'PageView':null);
+        if(event)window.fbq('track',event);
+    }
     if(gtm)window.dataLayer.push({event:'wv_'+name,...data});
 }
 function page(){if(!loaded||lastPage===route)return;send('page_view',{page_title:document.title});lastPage=route;}
