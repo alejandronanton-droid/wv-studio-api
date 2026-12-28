@@ -123,10 +123,16 @@ app.get('/api/admin/marketing',async(req,res)=>{try{const {config}=await marketi
 app.post('/api/admin/marketing',async(req,res)=>{if(!validMarketing(req.body))return res.status(400).json({error:'Identificadores o configuración inválidos.'});try{const {value,version,config}=await marketingRead();if(req.get('If-Match')!==marketingRevision(config))return res.status(409).json({error:'La configuración cambió. Recargá el panel.'});await saveContent(pathInfo,{...value,webMarketing:req.body},version);res.set('ETag',marketingRevision(req.body));res.json(req.body);}catch(e){writeFailure(res,e);}});
 app.get('/api/analytics-config',async(req,res)=>{res.set('Cache-Control','no-store');if(!prod.canTrack||!production.canonicalRequest(req,prod))return res.json({});try{const {config:c}=await marketingRead();const direct=c.mode==='direct';res.json({measurementId:direct&&c.gaEnabled?c.gaId:null,gtmId:!direct?c.gtmId:null,adsId:direct&&c.adsEnabled?c.adsId:null,adsLabel:direct&&c.adsEnabled?c.adsLabel:null,metaId:direct&&c.metaEnabled?c.metaId:null});}catch(e){writeFailure(res,e);}});
 const seoRouteMeta={"/portfolio":["Portfolio | W&V Studio","Conocé los proyectos de W&V Studio en publicidad, contenido digital, producción audiovisual y postproducción."],"/studio":["Studio | W&V Studio","Un equipo de producción audiovisual con mirada latinoamericana. Creatividad, producción, postproducción y una red regional de talento."],"/contacto":["Contacto | W&V Studio","Contanos qué tenés en mente. Pensamos juntos la estrategia creativa, el rodaje, la postproducción y sus adaptaciones."]};
+async function readMaintenance(){const {value,version}=await store.get('site_status',true);if(value===null)return {enabled:true,version};if(!isRecord(value)||typeof value.enabled!=='boolean')throw Error('Invalid site status');return {enabled:value.enabled,version};}
+app.get('/api/admin/maintenance',async(req,res)=>{res.set('Cache-Control','no-store');try{const {enabled}=await readMaintenance();res.json({enabled});}catch(err){writeFailure(res,err);}});
+app.post('/api/admin/maintenance',async(req,res)=>{if(!isRecord(req.body)||Object.keys(req.body).length!==1||typeof req.body.enabled!=='boolean')return res.status(400).json({error:'Invalid maintenance status'});try{const {version}=await readMaintenance();await store.putSiteStatus({enabled:req.body.enabled},version);res.set('Cache-Control','no-store');res.json({enabled:req.body.enabled});}catch(err){writeFailure(res,err);}});
+const maintenanceHtml='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>W&V Studio — En construcción</title><style>*{box-sizing:border-box}body{margin:0;min-height:100svh;background:#faf9f6;color:#0866ef;font-family:Arial,Helvetica,sans-serif;display:grid;grid-template-rows:auto 1fr auto;padding:clamp(24px,6vw,96px);gap:32px}header,footer{display:flex;justify-content:space-between;border-bottom:1px solid currentColor;padding-bottom:18px;font-size:13px;letter-spacing:.08em}main{display:flex;flex-direction:column;justify-content:center;max-width:1000px}h1{font-size:clamp(58px,12vw,170px);letter-spacing:-.08em;line-height:.88;margin:0 0 32px}p{font-size:clamp(18px,2.5vw,28px);max-width:580px;line-height:1.4;margin:0}footer{border-bottom:0;border-top:1px solid currentColor;padding-top:18px;padding-bottom:0}@media(max-width:480px){header,footer{flex-wrap:wrap;gap:12px}}</style></head><body><header><strong>W&V STUDIO®</strong><span>WIDE & VERTICAL</span></header><main><h1>Estamos<br>creando.</h1><p>Estamos actualizando nuestra web. Volvemos pronto.</p></main><footer><span>Independent by nature.</span><span>LATAM / WORLD</span></footer></body></html>';
 app.get('/robots.txt',(req,res)=>{res.set('Cache-Control','no-store');res.type('text/plain').send(production.seo(req,prod)?'User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\nSitemap: '+prod.origin+'/sitemap.xml\n':'User-agent: *\nDisallow: /\n');});
 app.get('/sitemap.xml',(req,res)=>{res.set('Cache-Control','no-store');if(!production.seo(req,prod))return res.sendStatus(404);res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+production.publicRoutes.map(r=>'<url><loc>'+prod.origin+r+'</loc></url>').join('')+'</urlset>');});
 for(const route of [...production.publicRoutes,'/index.html']){
- app.get(route,(req,res)=>{try{
+ app.get(route,async(req,res)=>{try{
+  let enabled=true;try{enabled=(await readMaintenance()).enabled;}catch(err){console.warn('No se pudo comprobar el estado del sitio');}
+  if(enabled){res.set({'Cache-Control':'no-store','Retry-After':'600','X-Robots-Tag':'noindex, nofollow'});return res.status(503).type('html').send(maintenanceHtml);}
   let html=fs.readFileSync(path.join(__dirname,'public','index.html'),'utf8');
   const canonical=route==='/index.html'?'/':route;
   const meta=seoRouteMeta[route];
@@ -142,21 +148,14 @@ app.use(express.static(path.join(__dirname, 'public')));
 const defaultInfo = {
     textoDestacado: "Desafiando proporciones de forma matemática. Pensamos en grande, producimos en vertical.",
     textoManifiesto: "No creemos en los formatos rígidos. Creamos narrativas cinemáticas adaptadas a la velocidad del consumo digital. W&V opera desde Latam hacia el mundo.",
-    logos: [
-        "https://upload.wikimedia.org/wikipedia/commons/7/75/Sony_Music_logo.svg",
-        "https://upload.wikimedia.org/wikipedia/commons/2/24/Adidas_logo.svg",
-        "https://upload.wikimedia.org/wikipedia/commons/d/d2/Warner_Bros._Discovery_logo.svg"
-    ],
+    logos: [],
     servicios: [
         { titulo: "Dirección & Idea", descripcion: "Guión, desarrollo de conceptos híbridos..." },
         { titulo: "Producción Rígida", descripcion: "Logística técnica de alta fidelidad..." },
         { titulo: "Post & VFX", descripcion: "Montaje rítmico acelerado por hardware..." },
         { titulo: "Diseño Cromático", descripcion: "Corrección cromática cinematográfica avanzada..." }
     ],
-    crew: [
-        { foto: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=800", nombre: "Aleksander W.", cargo: "Director de Arte / Founder", bio: "Trayectoria audiovisual..." },
-        { foto: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=800", nombre: "Valentin V.", cargo: "Realizador VFX / Fullstack", bio: "Sistemas multimedia..." }
-    ]
+    crew: []
 };
 
 // Rutas de API
@@ -175,13 +174,15 @@ function saveJson(file, value) {
 function writeFailure(res,err){const code=err instanceof StorageError?err.code:'UNEXPECTED';console.error('CMS storage:',code);return res.status(err instanceof StorageError?err.httpStatus:500).json({error:code==='CONFLICT'?'Content changed; reload before saving':code==='NOT_INITIALIZED'?'Restore an approved production backup before editing':'Storage failed',code});}
 const isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const validItemTranslations=(t,keys)=>t===undefined||(isRecord(t)&&Object.entries(t).every(([lang,fields])=>['en','pt'].includes(lang)&&isRecord(fields)&&Object.entries(fields).every(([key,value])=>keys.includes(key)&&typeof value==='string'&&value.length<=3000)));
+const validPeopleCover = s => {if(typeof s!=='string'||s.length>2048||s!==s.trim())return false;if(!s)return true;try{const u=new URL(s);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}};
 const validShowreel = v => {
     if(!isRecord(v)||Object.keys(v).length!==4||!['16:9','9:16','4:5','1:1','21:9'].includes(v.ratio))return false;
     const https=s=>{if(typeof s!=='string'||s.length>2048||s!==s.trim())return false;try{const u=new URL(s);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}};
+    if(v.loopSrc===''&&v.posterSrc===''&&v.lightboxSrc==='')return true;
     return typeof v.loopSrc==='string'&&typeof v.posterSrc==='string'&&!!(v.loopSrc||v.posterSrc)&&https(v.lightboxSrc)&&(!v.loopSrc||https(v.loopSrc))&&(!v.posterSrc||https(v.posterSrc));
 };
 const validApproach = v => {
-    if(!isRecord(v)||Object.keys(v).length!==2||typeof v.videoSrc!=='string'||typeof v.posterSrc!=='string'||!(v.videoSrc||v.posterSrc))return false;
+    if(!isRecord(v)||Object.keys(v).length!==2||typeof v.videoSrc!=='string'||typeof v.posterSrc!=='string')return false;
     const https=s=>{if(s.length>2048||s!==s.trim())return false;try{const u=new URL(s);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}};
     return (!v.videoSrc||https(v.videoSrc))&&(!v.posterSrc||https(v.posterSrc));
 };
@@ -193,6 +194,7 @@ app.post('/api/info',async(req,res)=> {
     if(!isRecord(body)) return res.status(400).json({error:'Invalid info'});
     if('webTranslations' in body){const t=body.webTranslations;const keys=new Set(["heroTitle","heroCopy","approachCopy","peopleCopy","experienceCopy","studioTitle","studioCopy","collectiveCopy","workCopy","contactCopy","territoryTitle","territoryCopy","capCreative","capProduction","capPost","capLab"]);if(!isRecord(t)||Object.keys(t).length!==1||Object.entries(t).some(([lang,fields])=>!['en','pt'].includes(lang)||!isRecord(fields)||Object.entries(fields).some(([key,value])=>!keys.has(key)||typeof value!=='string'||value.length>1500||!value.trim())))return res.status(400).json({error:'Invalid translations'});}
     if('webMarketing' in body)return res.status(400).json({error:'Use marketing settings'});
+    if('webPeopleCover' in body&&!validPeopleCover(body.webPeopleCover))return res.status(400).json({error:'Invalid People cover'});
     if('webApproach' in body && !validApproach(body.webApproach))return res.status(400).json({error:'Invalid What we do media'});
     if('webShowreel' in body && !validShowreel(body.webShowreel))return res.status(400).json({error:'Invalid showreel'});
     if('webCopy' in body && (!isRecord(body.webCopy) || Object.values(body.webCopy).some(v=>typeof v!=='string'||v.length>1500))) return res.status(400).json({error:'Invalid copy'});
@@ -226,7 +228,7 @@ app.get('/api/admin/backup',async(req,res)=>{
 
 function validateBackup(s){
     if(!isRecord(s)||s.format!=='wv-cms-backup-v1'||s.environment!=='production'||!Array.isArray(s.proyectos)||s.proyectos.some(p=>!validProject(p))||!isRecord(s.info)||!Array.isArray(s.colores)||s.colores.some(p=>!isRecord(p)||!/^#[0-9a-f]{6}$/i.test(p.claro)||!/^#[0-9a-f]{6}$/i.test(p.oscuro))||!isRecord(s.redes)||Object.values(s.redes).some(v=>typeof v!=='string'))return false;
-    const allowed=new Set(['textoDestacado','textoManifiesto','logos','servicios','crew','webCopy','webTerritory','webCapabilities','webTranslations','webShowreel','webApproach','webMarketing']);
+    const allowed=new Set(['textoDestacado','textoManifiesto','logos','servicios','crew','webCopy','webTerritory','webCapabilities','webTranslations','webShowreel','webApproach','webPeopleCover','webMarketing']);
     if(Object.keys(s.info).some(k=>!allowed.has(k)))return false;
     const i=s.info;
     if(i.logos!==undefined&&(!Array.isArray(i.logos)||i.logos.some(v=>typeof v!=='string')))return false;
@@ -234,6 +236,7 @@ function validateBackup(s){
     if(i.webCopy!==undefined&&(!isRecord(i.webCopy)||Object.values(i.webCopy).some(v=>typeof v!=='string'||v.length>1500)))return false;
     if(i.webTranslations!==undefined&&(!isRecord(i.webTranslations)||Object.entries(i.webTranslations).some(([l,v])=>!['en','pt'].includes(l)||!isRecord(v)||Object.values(v).some(x=>typeof x!=='string'||x.length>1500))))return false;
     if(i.webMarketing!==undefined&&!validMarketing(i.webMarketing))return false;
+    if(i.webPeopleCover!==undefined&&!validPeopleCover(i.webPeopleCover))return false;
     if(i.webApproach!==undefined&&!validApproach(i.webApproach))return false;
     if(i.webShowreel!==undefined&&!validShowreel(i.webShowreel))return false;
     if(i.webTerritory!==undefined&&(!isRecord(i.webTerritory)||Object.values(i.webTerritory).some(v=>typeof v!=='string')))return false;
