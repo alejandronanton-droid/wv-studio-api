@@ -21,7 +21,7 @@ const usageNames={unknown:'Uso sin verificar',free:'Sin referencias en CMS',visi
 function fits(i){
  if(!target)return true;
  if(target.matches('#territoryImage1,#territoryImage2'))return i.type==='image'||i.type==='video';
- if(target.matches('#logoUrl,.crew-foto,[name=posterSrc],#showreelPoster,#approachPoster'))return i.type==='image';
+ if(target.matches('#logoUrl,.crew-foto,[name=posterSrc],#showreelPoster,#approachPoster,#peopleCover'))return i.type==='image';
  if(target.matches('#showreelLoop,#showreelFull,#approachVideo'))return i.type==='video';
  if(target.matches('#cmsForm [name=previewSrc],#cmsForm [name=lightboxSrc]')){
   const type=$('cmsForm').elements.tipo.value;
@@ -124,6 +124,7 @@ upload.onclick=async()=>{if(busy||!selected.length||!unlocked())return;if(!confi
 function destinationLabel(field){
  if(field.matches('.crew-foto'))return 'People · '+(field.closest('.crew-item-row')?.querySelector('.crew-nombre')?.value||'Foto');
  if(field.id.startsWith('showreel'))return 'Home / Reel · '+({showreelLoop:'Loop',showreelFull:'Reel completo',showreelPoster:'Portada'})[field.id];
+ if(field.id==='peopleCover')return 'Home / Our People · Imagen';
  if(field.id.startsWith('approach'))return 'Home / What we do · '+(field.id==='approachVideo'?'Video':'Portada');
  if(field.id==='logoUrl')return 'Clientes · Logo';
  if(field.id.startsWith('territoryImage'))return 'Our Territory · Fondo '+field.id.slice(-1);
@@ -133,7 +134,7 @@ function destinationLabel(field){
 $('mediaPickClose').onclick=()=>picker.close();
 picker.addEventListener('close',()=>{target=null;});
 function attach(){
- for(const field of document.querySelectorAll('#cmsForm [name=previewSrc],#cmsForm [name=lightboxSrc],#cmsForm [name=posterSrc],#territoryImage1,#territoryImage2,#logoUrl,.crew-foto,#showreelLoop,#showreelFull,#showreelPoster,#approachVideo,#approachPoster')){
+ for(const field of document.querySelectorAll('#cmsForm [name=previewSrc],#cmsForm [name=lightboxSrc],#cmsForm [name=posterSrc],#territoryImage1,#territoryImage2,#logoUrl,.crew-foto,#showreelLoop,#showreelFull,#showreelPoster,#approachVideo,#approachPoster,#peopleCover')){
   if(field.dataset.mediaPicker)continue;field.dataset.mediaPicker='1';
   const b=button('Elegir de Media Library',async()=>{
    if(!unlocked())return;target=field;$('mediaPickTitle').textContent='Elegir archivo · '+destinationLabel(field);
