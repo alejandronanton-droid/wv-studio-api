@@ -32,6 +32,6 @@ function buildUsage(content,base){
  for(const [k,v] of Object.entries(info))if(!['crew','logos','webTerritory','webShowreel','webApproach'].includes(k))walk(v,{section:'Studio / Home',label:'Contenido web',visible:null,index:0},k);
  if(content.redes)walk(content.redes,{section:'Redes',label:'Enlaces',visible:null,index:0},'');
  if(content.colores)walk(content.colores,{section:'Identidad',label:'Configuración',visible:null,index:0},'');
- return {references:refs,checkedAt:new Date().toISOString(),scope:'development-cms'};
+ return {references:refs,checkedAt:new Date().toISOString(),scope:'production-cms'};
 }
 module.exports={buildUsage,keyFrom};
