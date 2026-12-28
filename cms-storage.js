@@ -23,7 +23,7 @@ function createStore({credentials,fetcher=fetch,now=Date.now,projectId='wv-studi
   })().finally(()=>{pending=undefined;});
   return pending;
  }
- function check(key){if(!keys.includes(key))throw new StorageError('INVALID_KEY',500);}
+ function check(key){if(!keys.includes(key)&&key!=='site_status')throw new StorageError('INVALID_KEY',500);}
  async function request(suffix,body){const t=await token();return fetcher(root+suffix,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+t,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(12000)});}
  async function get(key,allowMissing=false){
   check(key);const r=await request('/'+collection+'/'+key);
@@ -39,6 +39,7 @@ function createStore({credentials,fetcher=fetch,now=Date.now,projectId='wv-studi
  async function put(key,value,version){if(!version)throw new StorageError('NOT_INITIALIZED');await commit([update(key,value,version)]);}
  async function restore(snapshot){const previous=await Promise.all(keys.map(k=>get(k,true)));await commit(keys.map((k,i)=>update(k,snapshot[k],previous[i].version)));}
  async function snapshot(){const result=await Promise.all(keys.map(k=>get(k)));return Object.fromEntries(keys.map((k,i)=>[k,result[i].value]));}
- return {get,put,restore,snapshot};
+ async function putSiteStatus(value,version){await commit([update('site_status',value,version)]);}
+ return {get,put,restore,snapshot,putSiteStatus};
 }
 module.exports={createStore,StorageError};
