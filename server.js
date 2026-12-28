@@ -5,7 +5,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 8080;
 const crypto = require('crypto');
-const DATA_DIR = process.env.WV_DATA_DIR || path.join(__dirname, '.development-data');
+const DATA_DIR = process.env.WV_DATA_DIR || path.join(__dirname, '.production-data');
 fs.mkdirSync(DATA_DIR, {recursive:true});
 for (const name of ['proyectos.json','colores.json','redes.json','info.json']) {
     const target = path.join(DATA_DIR,name);
@@ -20,14 +20,17 @@ const pathInfo = path.join(DATA_DIR, 'info.json');
 const pathContacto = path.join(DATA_DIR, 'contactos.json');
 const {createStore,StorageError}=require('./cms-storage');
 const firestoreEnabled=process.env.WV_CMS_FIRESTORE==='1';
-const store=createStore({credentials:()=>process.env.WV_CMS_SERVICE_ACCOUNT_JSON||process.env.WV_GOOGLE_SERVICE_ACCOUNT_JSON});
+const production=require('./production-config');
+const prod=production.config();
+const projectId=process.env.WV_CMS_PROJECT_ID;
+if(!firestoreEnabled||!projectId||projectId==='wv-studio'||!process.env.WV_CMS_SERVICE_ACCOUNT_JSON)throw Error('Production requires an independent Firestore project, service account and WV_CMS_FIRESTORE=1');
+const store=createStore({projectId,collection:'wv_cms_production',credentials:()=>process.env.WV_CMS_SERVICE_ACCOUNT_JSON});
 const keyByPath=new Map([[pathInfo,'info'],[pathProyectos,'proyectos'],[pathColores,'colores'],[pathRedes,'redes']]);
 async function readContent(file,fallback){return firestoreEnabled?store.get(keyByPath.get(file)):{value:readJson(file,fallback),version:null};}
 async function saveContent(file,value,version){return firestoreEnabled?store.put(keyByPath.get(file),value,version):saveJson(file,value);}
  // ? Archivo para guardar mensajes
 
-// Security boundary (development only).
-const DEV_ORIGIN='https://wv-studio-dev.onrender.com';
+// Production security boundary; preview remains non-indexable.
 const publicReads=new Set(['/info','/redes','/colores','/proyectos','/analytics-config']);
 const isRead=method=>method==='GET'||method==='HEAD';
 const isPublicRead=(method,path)=>isRead(method)&&publicReads.has(path);
@@ -50,9 +53,9 @@ app.use('/api',(req,res,next)=>{
     const publicRead=isPublicRead(method,req.path);
     res.vary('Origin');
     if(!publicRead)res.set('Cache-Control','no-store');
-    if(origin && origin!==DEV_ORIGIN && !publicRead)return res.status(403).json({error:'Invalid origin'});
-    if(publicRead || origin===DEV_ORIGIN){
-        res.set('Access-Control-Allow-Origin',publicRead?'*':DEV_ORIGIN);
+    if(origin && !prod.origins.has(origin) && !publicRead)return res.status(403).json({error:'Invalid origin'});
+    if(publicRead || prod.origins.has(origin)){
+        res.set('Access-Control-Allow-Origin',publicRead?'*':origin);
         res.set('Access-Control-Allow-Methods',publicRead?'GET, HEAD, OPTIONS':'GET, HEAD, POST, PUT, DELETE, OPTIONS');
         res.set('Access-Control-Allow-Headers','Content-Type, Authorization, If-Match');
         res.set('Access-Control-Expose-Headers','ETag');
@@ -118,10 +121,21 @@ function marketingRevision(c){return revision(Object.fromEntries(Object.entries(
 async function marketingRead(){const {value,version}=await readContent(pathInfo,{});if(!isRecord(value))throw Error('Invalid stored info');const config=value.webMarketing??marketingDefault();if(!validMarketing(config))throw Error('Invalid marketing config');return {value,version,config};}
 app.get('/api/admin/marketing',async(req,res)=>{try{const {config}=await marketingRead();res.set('ETag',marketingRevision(config));res.json(config);}catch(e){writeFailure(res,e);}});
 app.post('/api/admin/marketing',async(req,res)=>{if(!validMarketing(req.body))return res.status(400).json({error:'Identificadores o configuración inválidos.'});try{const {value,version,config}=await marketingRead();if(req.get('If-Match')!==marketingRevision(config))return res.status(409).json({error:'La configuración cambió. Recargá el panel.'});await saveContent(pathInfo,{...value,webMarketing:req.body},version);res.set('ETag',marketingRevision(req.body));res.json(req.body);}catch(e){writeFailure(res,e);}});
-app.get('/api/analytics-config',async(req,res)=>{res.set('Cache-Control','no-store');try{const {config:c}=await marketingRead();const direct=c.mode==='direct';res.json({measurementId:direct&&c.gaEnabled?c.gaId:null,gtmId:!direct?c.gtmId:null,adsId:direct&&c.adsEnabled?c.adsId:null,adsLabel:direct&&c.adsEnabled?c.adsLabel:null,metaId:direct&&c.metaEnabled?c.metaId:null});}catch(e){writeFailure(res,e);}});
+app.get('/api/analytics-config',async(req,res)=>{res.set('Cache-Control','no-store');if(!prod.canTrack||!production.canonicalRequest(req,prod))return res.json({});try{const {config:c}=await marketingRead();const direct=c.mode==='direct';res.json({measurementId:direct&&c.gaEnabled?c.gaId:null,gtmId:!direct?c.gtmId:null,adsId:direct&&c.adsEnabled?c.adsId:null,adsLabel:direct&&c.adsEnabled?c.adsLabel:null,metaId:direct&&c.metaEnabled?c.metaId:null});}catch(e){writeFailure(res,e);}});
 const seoRouteMeta={"/portfolio":["Portfolio | W&V Studio","Conocé los proyectos de W&V Studio en publicidad, contenido digital, producción audiovisual y postproducción."],"/studio":["Studio | W&V Studio","Un equipo de producción audiovisual con mirada latinoamericana. Creatividad, producción, postproducción y una red regional de talento."],"/contacto":["Contacto | W&V Studio","Contanos qué tenés en mente. Pensamos juntos la estrategia creativa, el rodaje, la postproducción y sus adaptaciones."]};
-for(const [route,[title,description]] of Object.entries(seoRouteMeta)){
-    app.get(route,(req,res)=>{try{let html=fs.readFileSync(path.join(__dirname,'public','index.html'),'utf8');const t=title.replace(/&/g,'&amp;');html=html.replace(/<title>[^<]*<\/title>/,'<title>'+t+'</title>').replace(/(<meta name="description" content=")[^"]*"/,'$1'+description+'"').replace(/(<meta property="og:title" content=")[^"]*"/,'$1'+t+'"').replace(/(<meta property="og:description" content=")[^"]*"/,'$1'+description+'"');res.type('html').send(html);}catch{res.status(500).send('Página no disponible');}});
+app.get('/robots.txt',(req,res)=>{res.set('Cache-Control','no-store');res.type('text/plain').send(production.seo(req,prod)?'User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\nSitemap: '+prod.origin+'/sitemap.xml\n':'User-agent: *\nDisallow: /\n');});
+app.get('/sitemap.xml',(req,res)=>{res.set('Cache-Control','no-store');if(!production.seo(req,prod))return res.sendStatus(404);res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+production.publicRoutes.map(r=>'<url><loc>'+prod.origin+r+'</loc></url>').join('')+'</urlset>');});
+for(const route of [...production.publicRoutes,'/index.html']){
+ app.get(route,(req,res)=>{try{
+  let html=fs.readFileSync(path.join(__dirname,'public','index.html'),'utf8');
+  const canonical=route==='/index.html'?'/':route;
+  const meta=seoRouteMeta[route];
+  if(meta){const [title,description]=meta;const t=title.replace(/&/g,'&amp;');html=html.replace(/<title>[^<]*<\/title>/,'<title>'+t+'</title>').replace(/(<meta name="description" content=")[^"]*"/,'$1'+description+'"').replace(/(<meta property="og:title" content=")[^"]*"/,'$1'+t+'"').replace(/(<meta property="og:description" content=")[^"]*"/,'$1'+description+'"');}
+  res.set('Cache-Control','no-store');
+  if(production.seo(req,prod)){res.set('X-Robots-Tag','index, follow');html=html.replace('noindex, nofollow','index, follow');}
+  if(prod.origin)html=html.replace('</head>','<link rel="canonical" href="'+prod.origin+canonical+'">\n<meta property="og:url" content="'+prod.origin+canonical+'">\n</head>');
+  res.type('html').send(html);
+ }catch{res.status(500).send('Página no disponible');}});
 }
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -158,7 +172,7 @@ function saveJson(file, value) {
     try { fs.writeFileSync(tmp, JSON.stringify(value, null, 2), {flag:'wx'}); fs.renameSync(tmp, file); }
     catch (err) { try { fs.unlinkSync(tmp); } catch {} throw err; }
 }
-function writeFailure(res,err){const code=err instanceof StorageError?err.code:'UNEXPECTED';console.error('CMS storage:',code);return res.status(err instanceof StorageError?err.httpStatus:500).json({error:code==='CONFLICT'?'Content changed; reload before saving':code==='NOT_INITIALIZED'?'Restore the development backup before editing':'Storage failed',code});}
+function writeFailure(res,err){const code=err instanceof StorageError?err.code:'UNEXPECTED';console.error('CMS storage:',code);return res.status(err instanceof StorageError?err.httpStatus:500).json({error:code==='CONFLICT'?'Content changed; reload before saving':code==='NOT_INITIALIZED'?'Restore an approved production backup before editing':'Storage failed',code});}
 const isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const validItemTranslations=(t,keys)=>t===undefined||(isRecord(t)&&Object.entries(t).every(([lang,fields])=>['en','pt'].includes(lang)&&isRecord(fields)&&Object.entries(fields).every(([key,value])=>keys.includes(key)&&typeof value==='string'&&value.length<=3000)));
 const validShowreel = v => {
@@ -203,7 +217,7 @@ app.delete('/api/proyectos/:index',async(req,res)=>{try{const {value:rows,versio
 app.get('/api/admin/backup',async(req,res)=>{
     try{
         const data=firestoreEnabled?await store.snapshot():{proyectos:readJson(pathProyectos,[]),info:readJson(pathInfo,{}),colores:readJson(pathColores,[]),redes:readJson(pathRedes,{})};
-        const snapshot={format:'wv-cms-backup-v1',createdAt:new Date().toISOString(),environment:'development',...data};
+        const snapshot={format:'wv-cms-backup-v1',createdAt:new Date().toISOString(),environment:'production',...data};
         res.set('Cache-Control','no-store');
         res.attachment('WV-CMS-backup-'+snapshot.createdAt.slice(0,10)+'.json').json(snapshot);
     }catch(err){writeFailure(res,err);}
@@ -211,7 +225,7 @@ app.get('/api/admin/backup',async(req,res)=>{
 
 
 function validateBackup(s){
-    if(!isRecord(s)||s.format!=='wv-cms-backup-v1'||s.environment!=='development'||!Array.isArray(s.proyectos)||s.proyectos.some(p=>!validProject(p))||!isRecord(s.info)||!Array.isArray(s.colores)||s.colores.some(p=>!isRecord(p)||!/^#[0-9a-f]{6}$/i.test(p.claro)||!/^#[0-9a-f]{6}$/i.test(p.oscuro))||!isRecord(s.redes)||Object.values(s.redes).some(v=>typeof v!=='string'))return false;
+    if(!isRecord(s)||s.format!=='wv-cms-backup-v1'||s.environment!=='production'||!Array.isArray(s.proyectos)||s.proyectos.some(p=>!validProject(p))||!isRecord(s.info)||!Array.isArray(s.colores)||s.colores.some(p=>!isRecord(p)||!/^#[0-9a-f]{6}$/i.test(p.claro)||!/^#[0-9a-f]{6}$/i.test(p.oscuro))||!isRecord(s.redes)||Object.values(s.redes).some(v=>typeof v!=='string'))return false;
     const allowed=new Set(['textoDestacado','textoManifiesto','logos','servicios','crew','webCopy','webTerritory','webCapabilities','webTranslations','webShowreel','webApproach','webMarketing']);
     if(Object.keys(s.info).some(k=>!allowed.has(k)))return false;
     const i=s.info;
@@ -228,7 +242,7 @@ function validateBackup(s){
 }
 app.post('/api/admin/restore',async(req,res)=>{
     const s=req.body;
-    if(!validateBackup(s))return res.status(400).json({error:'Invalid development backup'});
+    if(!validateBackup(s))return res.status(400).json({error:'Invalid production backup'});
     if(firestoreEnabled){try{await store.restore(s);return res.json({success:true,projects:s.proyectos.length,storage:'firestore'});}catch(err){return writeFailure(res,err);}}
     const pairs=[[pathProyectos,s.proyectos],[pathInfo,s.info],[pathColores,s.colores],[pathRedes,s.redes]];
     const staged=[],changed=[];
@@ -247,8 +261,7 @@ app.post('/api/admin/restore',async(req,res)=>{
     }finally{for(const item of staged)try{fs.unlinkSync(item.temp);}catch{}}
 });
 
-// Contact development: private inbox, optional Google Sheets as durable source.
-// Set WV_LEADS_SHEET_ID and WV_GOOGLE_SERVICE_ACCOUNT_JSON in the dev service only.
+// Production: independent Google Sheets inbox; never fall back to volatile storage.
 const testContactsPath = path.join(DATA_DIR, 'contactos-dev-tests.json');
 const sheetsReady = () => !!(process.env.WV_LEADS_SHEET_ID && process.env.WV_GOOGLE_SERVICE_ACCOUNT_JSON);
 let googleToken, googleExpiry=0;
@@ -286,8 +299,8 @@ function allowContact(req){
 }
 app.post('/api/contacto',async(req,res)=>{
     res.set('Cache-Control','no-store');
-    // Only the development site may submit; JSON keeps cross-origin form posts out.
-    if(req.get('Origin')!=='https://wv-studio-dev.onrender.com'||!req.is('application/json'))return res.status(403).json({error:'Invalid origin'});
+    // Only configured production origins may submit; JSON keeps cross-origin form posts out.
+    if(!prod.origins.has(req.get('Origin'))||!req.is('application/json'))return res.status(403).json({error:'Invalid origin'});
     if(!allowContact(req)){res.set('Retry-After','600');return res.status(429).json({error:'Too many requests'});}
     if(!isRecord(req.body))return res.status(400).json({error:'Invalid contact'});
     if(req.body.website)return res.status(400).json({error:'Invalid contact'});
@@ -301,10 +314,7 @@ app.post('/api/contacto',async(req,res)=>{
             await sheetRequest('Consultas!A1:L',':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{values:[[lead.id,lead.fecha,lead.nombre,lead.empresa,lead.email,lead.telefono,lead.tipo,lead.mensaje,lead.estado,'','','']]});
             return res.status(201).json({success:true,mode:'sheet'});
         }
-        const rows=readJson(testContactsPath,[]);if(!Array.isArray(rows))throw Error('Invalid tests');
-        if(rows.length>=200)return res.status(503).json({error:'Test inbox full'});
-        rows.push(lead);saveJson(testContactsPath,rows);
-        return res.status(201).json({success:true,mode:'test'});
+        return res.status(503).json({error:'Contact storage unavailable'});
     }catch(err){console.error('Contact integration: '+safeContactError(err));return res.status(503).json({error:'Contact storage unavailable'});}
 });
 app.get('/api/contactos',async(req,res)=>{
@@ -316,7 +326,7 @@ app.get('/api/contactos',async(req,res)=>{
             const rows=(data.values||[]).filter(v=>v[0]).map(v=>Object.fromEntries(keys.map((k,i)=>[k,String(v[i]??'')])));
             return res.json({mode:'sheet',rows,spreadsheetUrl:'https://docs.google.com/spreadsheets/d/'+encodeURIComponent(process.env.WV_LEADS_SHEET_ID)+'/edit'});
         }
-        return res.json({mode:'test',rows:readJson(testContactsPath,[])});
+        return res.status(503).json({error:'Contact inbox unavailable'});
     }catch(err){console.error('Contact inbox: '+safeContactError(err));return res.status(503).json({error:'Contact inbox unavailable'});}
 });
 
