@@ -1,17 +1,19 @@
 'use strict';
 const crypto=require('node:crypto');
 const keys=['info','proyectos','colores','redes'];
-const root='https://firestore.googleapis.com/v1/projects/wv-studio/databases/(default)/documents';
-const docName=key=>'projects/wv-studio/databases/(default)/documents/wv_cms_development/'+key;
+
 class StorageError extends Error{constructor(code,status=503){super(code);this.code=code;this.httpStatus=status;}}
-function createStore({credentials,fetcher=fetch,now=Date.now}){
+function createStore({credentials,fetcher=fetch,now=Date.now,projectId='wv-studio',collection='wv_cms_development'}){
+ if(!/^[a-z][a-z0-9-]{4,29}$/.test(projectId)||!['wv_cms_development','wv_cms_production'].includes(collection))throw new StorageError('INVALID_NAMESPACE',500);
+ const root='https://firestore.googleapis.com/v1/projects/'+projectId+'/databases/(default)/documents';
+ const docName=key=>'projects/'+projectId+'/databases/(default)/documents/'+collection+'/'+key;
  let accessToken,expiry=0,pending;
  async function token(){
   if(accessToken&&expiry>now()+60000)return accessToken;
   if(pending)return pending;
   pending=(async()=>{
    let a;try{a=JSON.parse(credentials());}catch{throw new StorageError('INVALID_CREDENTIALS');}
-   if(a?.type!=='service_account'||a.project_id!=='wv-studio'||typeof a.private_key!=='string'||typeof a.client_email!=='string')throw new StorageError('INVALID_CREDENTIALS');
+   if(a?.type!=='service_account'||a.project_id!==projectId||typeof a.private_key!=='string'||typeof a.client_email!=='string')throw new StorageError('INVALID_CREDENTIALS');
    const iat=Math.floor(now()/1000),enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
    const data=enc({alg:'RS256',typ:'JWT'})+'.'+enc({iss:a.client_email,scope:'https://www.googleapis.com/auth/datastore',aud:'https://oauth2.googleapis.com/token',iat,exp:iat+3600});
    let assertion;try{assertion=data+'.'+crypto.sign('RSA-SHA256',Buffer.from(data),a.private_key).toString('base64url');}catch{throw new StorageError('INVALID_CREDENTIALS');}
@@ -24,7 +26,7 @@ function createStore({credentials,fetcher=fetch,now=Date.now}){
  function check(key){if(!keys.includes(key))throw new StorageError('INVALID_KEY',500);}
  async function request(suffix,body){const t=await token();return fetcher(root+suffix,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+t,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(12000)});}
  async function get(key,allowMissing=false){
-  check(key);const r=await request('/wv_cms_development/'+key);
+  check(key);const r=await request('/'+collection+'/'+key);
   if(r.status===404&&allowMissing)return {value:null,version:null};
   if(r.status===404)throw new StorageError('NOT_INITIALIZED');
   if(!r.ok)throw new StorageError('READ_HTTP_'+r.status);
