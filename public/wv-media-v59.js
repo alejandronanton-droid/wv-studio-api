@@ -90,7 +90,7 @@ function renderPicker(){
 function rerender(){render();renderPicker();}
 async function refreshUsage(){
  if(!unlocked())return;const run=++usageGeneration;references=null;usageState='loading';rerender();
- try{const d=await api('/usage');if(!d.references||d.scope!=='development-cms')throw Error('Respuesta inválida');if(run!==usageGeneration||!unlocked())return;references=d.references;usageState='ready';}
+ try{const d=await api('/usage');if(!d.references||d.scope!=='production-cms')throw Error('Respuesta inválida');if(run!==usageGeneration||!unlocked())return;references=d.references;usageState='ready';}
  catch{if(run!==usageGeneration)return;references=null;usageState='error';}
  if(run===usageGeneration)rerender();
 }
@@ -109,7 +109,7 @@ let selected=[];
 function select(files){selected=Array.from(files);$('mediaSelection').textContent=selected.length?selected.length+' archivos seleccionados · '+size(selected.reduce((n,f)=>n+f.size,0)):'Sin archivos seleccionados.';upload.disabled=!selected.length||busy;}
 input.onchange=()=>select(input.files);
 const drop=$('mediaDrop');for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add('media-over');});for(const event of ['dragleave','drop'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.remove('media-over');if(event==='drop'&&!busy)select(e.dataTransfer.files);});
-upload.onclick=async()=>{if(busy||!selected.length||!unlocked())return;if(!confirm('Subir '+selected.length+' archivos a un almacenamiento PÚBLICO de desarrollo? Seleccioná solo material autorizado para publicarse.'))return;
+upload.onclick=async()=>{if(busy||!selected.length||!unlocked())return;if(!confirm('Subir '+selected.length+' archivos a un almacenamiento PÚBLICO de producción? Seleccioná solo material autorizado para publicarse.'))return;
  const files=selected.slice(),cat=category.value;busy=true;upload.disabled=true;input.disabled=true;category.disabled=true;let ok=0;const errors=[];
  for(let i=0;i<files.length;i++){const f=files[i];if(!unlocked()){errors.push('Sesión cerrada; carga detenida.');break;}try{
   if(!Object.hasOwn(accepted,f.type)||!f.size||f.size>accepted[f.type]*1048576)throw Error('Formato o tamaño no admitido');
