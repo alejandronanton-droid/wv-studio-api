@@ -38,3 +38,21 @@ test('atomic restore, restart durability, locale preservation, stale write rejec
 test('oversized data rejected before commit',async()=>{const m=mock(),a=createStore({credentials,fetcher:m.fetcher});await assert.rejects(a.restore({...sample,info:{huge:'x'.repeat(950*1024)}}),{code:'DOCUMENT_TOO_LARGE'});await assert.rejects(a.snapshot(),{code:'NOT_INITIALIZED'});});
 
 test('production namespace cannot read or overwrite development documents',async()=>{const m=mock(),dev=createStore({credentials,fetcher:m.fetcher}),prod=createStore({credentials,fetcher:m.fetcher,collection:'wv_cms_production'});await dev.restore(sample);await assert.rejects(prod.snapshot(),{code:'NOT_INITIALIZED'});const production={...sample,proyectos:[{titulo:'Production only'}]};await prod.restore(production);assert.deepEqual(await dev.snapshot(),sample);assert.deepEqual(await prod.snapshot(),production);});
+
+test('maintenance lives independently of content snapshots and restores',async()=>{
+ const m=mock(),prod=createStore({credentials,fetcher:m.fetcher,collection:'wv_cms_production'});
+ assert.deepEqual(await prod.get('site_status',true),{value:null,version:null});
+ await prod.putSiteStatus({enabled:true},null);
+ const original=await prod.get('site_status',true);
+ await prod.restore(sample);
+ assert.deepEqual(await prod.snapshot(),sample);
+ assert.deepEqual(await prod.get('site_status',true),original);
+ await prod.putSiteStatus({enabled:false},original.version);
+ await assert.rejects(prod.putSiteStatus({enabled:true},original.version),{code:'CONFLICT'});
+ await prod.restore({...sample,info:{webPeopleCover:'https://media.example.test/cover.jpg'}});
+ const restarted=createStore({credentials,fetcher:m.fetcher,collection:'wv_cms_production'});
+ assert.equal((await restarted.get('site_status',true)).value.enabled,false);
+ assert.equal((await restarted.snapshot()).info.webPeopleCover,'https://media.example.test/cover.jpg');
+ const dev=createStore({credentials,fetcher:m.fetcher});
+ assert.deepEqual(await dev.get('site_status',true),{value:null,version:null});
+});
