@@ -11,7 +11,7 @@ function config(env=process.env){
  const endpoint=new URL(env.WV_R2_ENDPOINT||'https://invalid.invalid');
  const base=new URL(env.WV_R2_PUBLIC_BASE_URL||'https://invalid.invalid');
  const bucket=env.WV_R2_BUCKET,access=env.WV_R2_ACCESS_KEY_ID,secret=env.WV_R2_SECRET_ACCESS_KEY;
- if(endpoint.protocol!=='https:'||!/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(endpoint.hostname)||endpoint.pathname!=='/'||endpoint.search||endpoint.hash||endpoint.username||endpoint.password||endpoint.port||!bucket||bucket!=='wv-studio-media'||!access||!secret||base.protocol!=='https:'||!/^pub-[a-f0-9]{32}\.r2\.dev$/.test(base.hostname)||base.pathname!=='/'||base.search||base.hash||base.username||base.password||base.port)throw Error('R2_NOT_CONFIGURED');
+ if(endpoint.protocol!=='https:'||!/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(endpoint.hostname)||endpoint.pathname!=='/'||endpoint.search||endpoint.hash||endpoint.username||endpoint.password||endpoint.port||!bucket||bucket!=='wv-studio-media-production'||!access||!secret||base.protocol!=='https:'||base.hostname!=='media.wvstudio.com.ar'||base.pathname!=='/'||base.search||base.hash||base.username||base.password||base.port)throw Error('R2_NOT_CONFIGURED');
  return {endpoint:endpoint.origin,bucket,access,secret,base:base.origin};
 }
 function sign(c,method,key='',extra={},headers={},now=new Date(),expires=300){
