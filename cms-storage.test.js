@@ -12,11 +12,11 @@ function mock(){
   if(url.endsWith(':commit')){
    if(fail)return response({},503);
    const writes=JSON.parse(opts.body).writes;
-   for(const w of writes){const old=docs.get(w.update.name.split('/').at(-1));if(w.currentDocument.exists===false?!!old:old?.updateTime!==w.currentDocument.updateTime)return response({error:{status:'FAILED_PRECONDITION'}},400);}
-   for(const w of writes)docs.set(w.update.name.split('/').at(-1),{...w.update,updateTime:String(++counter)});
+   for(const w of writes){const old=docs.get(w.update.name.split('/documents/')[1]);if(w.currentDocument.exists===false?!!old:old?.updateTime!==w.currentDocument.updateTime)return response({error:{status:'FAILED_PRECONDITION'}},400);}
+   for(const w of writes)docs.set(w.update.name.split('/documents/')[1],{...w.update,updateTime:String(++counter)});
    return response({writeResults:writes.map(()=>({}))});
   }
-  const value=docs.get(url.split('/').at(-1));return value?response(value):response({},404);
+  const value=docs.get(url.split('/documents/')[1]);return value?response(value):response({},404);
  };
  return {fetcher,fail:()=>{fail=true;}};
 }
@@ -36,3 +36,5 @@ test('atomic restore, restart durability, locale preservation, stale write rejec
  assert.deepEqual((await a.get('info')).value,update);
 });
 test('oversized data rejected before commit',async()=>{const m=mock(),a=createStore({credentials,fetcher:m.fetcher});await assert.rejects(a.restore({...sample,info:{huge:'x'.repeat(950*1024)}}),{code:'DOCUMENT_TOO_LARGE'});await assert.rejects(a.snapshot(),{code:'NOT_INITIALIZED'});});
+
+test('production namespace cannot read or overwrite development documents',async()=>{const m=mock(),dev=createStore({credentials,fetcher:m.fetcher}),prod=createStore({credentials,fetcher:m.fetcher,collection:'wv_cms_production'});await dev.restore(sample);await assert.rejects(prod.snapshot(),{code:'NOT_INITIALIZED'});const production={...sample,proyectos:[{titulo:'Production only'}]};await prod.restore(production);assert.deepEqual(await dev.snapshot(),sample);assert.deepEqual(await prod.snapshot(),production);});
