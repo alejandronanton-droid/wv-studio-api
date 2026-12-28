@@ -1,7 +1,7 @@
-/* W&V development marketing; no optional tags before consent. */
+/* W&V production marketing; no optional tags before consent. */
 (()=>{
 'use strict';
-if(location.origin!=='https://wv-studio-dev.onrender.com')return;
+
 const routes={home:'/',portfolio:'/portfolio',studio:'/studio',contact:'/contacto'};
 const routeNow=()=>location.pathname==='/portfolio'||location.pathname==='/portfolio.html'?'portfolio':location.pathname==='/studio'?'studio':location.pathname==='/contacto'||location.hash==='#contact'?'contact':'home';
 let route=routeNow(),cfg={},choice={analytics:false,ads:false},lastPage=null,loaded=false,ga=false,ads=false,meta=false,gtm=false,panel,checks={};
@@ -11,8 +11,8 @@ const campaign=new URLSearchParams();
 for(const [key,val] of new URLSearchParams(location.search)){if(/^(utm_(source|medium|campaign|content|id)|gclid|gbraid|wbraid)$/.test(key)&&/^[A-Za-z0-9._~ +\-]{1,100}$/.test(val))campaign.set(key,val);}
 function safeLocation(first){const p=new URLSearchParams(campaign);if(!choice.ads)for(const k of ['gclid','gbraid','wbraid'])p.delete(k);return location.origin+routes[route]+(first&&p.size?'?'+p.toString():'');}
 function send(name,params={}){
-    const data={...params,page_location:safeLocation(name==='page_view'&&lastPage===null),page_referrer:'',environment:'development'};
-    if(ga)window.gtag('event',name,{...data,send_to:cfg.measurementId,debug_mode:true});
+    const data={...params,page_location:safeLocation(name==='page_view'&&lastPage===null),page_referrer:'',environment:'production'};
+    if(ga)window.gtag('event',name,{...data,send_to:cfg.measurementId});
     if(ads&&name==='generate_lead')window.gtag('event','conversion',{send_to:cfg.adsId+'/'+cfg.adsLabel,page_location:safeLocation(false)});
     if(meta){
         // The pixel natively observes browser history in this SPA. Send only the initial PageView ourselves.
@@ -35,7 +35,7 @@ function init(){
     ga=!!(choice.analytics&&cfg.measurementId);ads=!!(choice.ads&&cfg.adsId&&cfg.adsLabel);meta=!!(choice.ads&&cfg.metaId);gtm=!!(choice.analytics&&choice.ads&&cfg.gtmId);
     if(!(ga||ads||meta||gtm))return;
     if(ga||ads||gtm){window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments);};window.gtag('consent','default',consentState({analytics:false,ads:false}));window.gtag('consent','update',consentState(choice));}
-    if(ga||ads){window.gtag('js',new Date());if(ga)window.gtag('config',cfg.measurementId,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:safeLocation(true),page_referrer:'',debug_mode:true});if(ads)window.gtag('config',cfg.adsId,{send_page_view:false,allow_ad_personalization_signals:false,page_location:safeLocation(true),page_referrer:''});script('https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(ga?cfg.measurementId:cfg.adsId),()=>{ga=ads=false;});}
+    if(ga||ads){window.gtag('js',new Date());if(ga)window.gtag('config',cfg.measurementId,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:safeLocation(true),page_referrer:''});if(ads)window.gtag('config',cfg.adsId,{send_page_view:false,allow_ad_personalization_signals:false,page_location:safeLocation(true),page_referrer:''});script('https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(ga?cfg.measurementId:cfg.adsId),()=>{ga=ads=false;});}
     if(gtm){window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});script('https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(cfg.gtmId),()=>{gtm=false;});}
     if(meta){if(!window.fbq){const f=function(){f.callMethod?f.callMethod.apply(f,arguments):f.queue.push(arguments);};f.push=f;f.loaded=true;f.version='2.0';f.queue=[];window.fbq=f;window._fbq=f;}window.fbq('consent','grant');window.fbq('set','autoConfig',false,cfg.metaId);window.fbq('init',cfg.metaId);script('https://connect.facebook.net/en_US/fbevents.js',()=>{meta=false;});}
     loaded=true;page();
