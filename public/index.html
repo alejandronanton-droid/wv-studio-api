@@ -636,10 +636,51 @@ html,body{max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
         document.addEventListener('visibilitychange',()=>wvAmbientVideos.forEach(wvSyncAmbient));
         wvMotion.addEventListener('change',()=>wvAmbientVideos.forEach(wvSyncAmbient));
         navigator.connection?.addEventListener?.('change',()=>wvAmbientVideos.forEach(wvSyncAmbient));
-        // Portfolio videos only fetch metadata near the viewport. Removed cards are unobserved on render.
-        const wvPreviewObserver=new IntersectionObserver(entries=>{for(const e of entries){const v=e.target;if(!v.isConnected){wvPreviewObserver.unobserve(v);continue;}if(e.isIntersecting&&!document.getElementById('view-portfolio').classList.contains('hidden')&&v.dataset.wvSrc&&!v.getAttribute('src')){if(v.dataset.wvPoster)v.poster=v.dataset.wvPoster;if(!navigator.connection?.saveData||!v.poster)v.src=v.dataset.wvSrc;}else if(!e.isIntersecting)v.pause();}},{rootMargin:'160px 0px'});
-        function wvPlayPreview(v){if(wvMotion.matches||navigator.connection?.saveData||document.hidden)return;if(!v.getAttribute('src')&&v.dataset.wvSrc){if(v.dataset.wvPoster)v.poster=v.dataset.wvPoster;v.src=v.dataset.wvSrc;}v.play().catch(()=>{});}
-        document.addEventListener('visibilitychange',()=>{if(document.hidden)document.querySelectorAll('#portfolio-grid video').forEach(v=>v.pause());});
+        // Load posters independently; on touch screens animate only the most visible preview.
+        const wvTouch=matchMedia('(hover: none), (pointer: coarse)');
+        const wvPreviewEntries=new Map();
+        let wvHoverPreview=null,wvPlayingPreview=null,wvPreviewFrame=0;
+        function wvPreviewActive(){return !document.hidden&&!document.getElementById('view-portfolio').classList.contains('hidden')&&!document.documentElement.classList.contains('pv-open');}
+        function wvCanAnimate(){return wvPreviewActive()&&!wvMotion.matches&&!navigator.connection?.saveData;}
+        function wvLoadPreview(v){if(!v.getAttribute('src')&&v.dataset.wvSrc&&!v.error)v.src=v.dataset.wvSrc;}
+        function wvSyncPreviews(){
+            if(wvPreviewFrame)return;
+            wvPreviewFrame=requestAnimationFrame(()=>{
+                wvPreviewFrame=0;
+                const active=wvPreviewActive(),animate=wvCanAnimate();
+                let target=null,best=-1;
+                if(active){
+                    for(const [v,r] of wvPreviewEntries){
+                        if(!v.isConnected){wvPreviewObserver.unobserve(v);wvPreviewEntries.delete(v);continue;}
+                        if(r<.15||v.error)continue;
+                        // Existing assets without a poster still get a first frame, but only near the viewport.
+                        if(!v.poster&&!wvMotion.matches&&!navigator.connection?.saveData)wvLoadPreview(v);
+                        if(!animate)continue;
+                        if(wvTouch.matches&&r>=.35){
+                            const box=v.getBoundingClientRect(),center=Math.abs((box.top+box.bottom)/2-innerHeight/2);
+                            const score=r*innerHeight-center;
+                            if(score>best||target===null){best=score;target=v;}
+                        }else if(!wvTouch.matches&&v===wvHoverPreview)target=v;
+                    }
+                }
+                if(wvPlayingPreview&&wvPlayingPreview!==target)wvPlayingPreview.pause();
+                wvPlayingPreview=target;
+                if(target&&target.paused){wvLoadPreview(target);target.play().then(()=>{if(wvPlayingPreview!==target)target.pause();}).catch(()=>{});}
+            });
+        }
+        const wvPreviewObserver=new IntersectionObserver(entries=>{
+            for(const e of entries){if(!e.target.isConnected){wvPreviewObserver.unobserve(e.target);wvPreviewEntries.delete(e.target);}else wvPreviewEntries.set(e.target,e.isIntersecting?e.intersectionRatio:0);}
+            wvSyncPreviews();
+        },{threshold:[0,.15,.35,.6,1]});
+        function wvPlayPreview(v){if(!wvTouch.matches){wvHoverPreview=v;wvSyncPreviews();}}
+        function wvStopPreview(v){if(wvHoverPreview===v)wvHoverPreview=null;if(wvPlayingPreview===v&&!wvTouch.matches)v.pause();wvSyncPreviews();}
+        function wvReleasePreview(v){wvPreviewObserver.unobserve(v);wvPreviewEntries.delete(v);if(wvHoverPreview===v)wvHoverPreview=null;if(wvPlayingPreview===v)wvPlayingPreview=null;v.pause();v.removeAttribute('src');v.load();}
+        for(const media of [wvTouch,wvMotion])media.addEventListener('change',wvSyncPreviews);
+        navigator.connection?.addEventListener?.('change',wvSyncPreviews);
+        document.addEventListener('visibilitychange',wvSyncPreviews);
+        new MutationObserver(wvSyncPreviews).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+        new MutationObserver(wvSyncPreviews).observe(document.getElementById('view-portfolio'),{attributes:true,attributeFilter:['class']});
+        window.addEventListener('scroll',wvSyncPreviews,{passive:true});
         let VISTA_ACTUAL_INDICATOR = 'home';
 
         // =========================================================================
@@ -853,9 +894,9 @@ async function cargarContenidosDesdeBackend(){
           const grid=document.getElementById('portfolio-grid'),filters=document.getElementById('wv-filters');
           const source=ARCHIVO_PORTFOLIO;const tags=[...new Set(source.map(projectTag))];
           filters.replaceChildren();['ALL',...tags].forEach(tag=>{const b=document.createElement('button');b.textContent=tag;b.setAttribute('aria-pressed',String(wvFilter===tag));b.onclick=()=>{wvFilter=tag;renderizarPortfolio()};filters.append(b)});
-          formatEntries=source.filter(p=>wvFilter==='ALL'||projectTag(p)===wvFilter);grid.querySelectorAll('video').forEach(v=>{wvPreviewObserver.unobserve(v);v.pause();});grid.replaceChildren();let row,used=0;
+          formatEntries=source.filter(p=>wvFilter==='ALL'||projectTag(p)===wvFilter);grid.querySelectorAll('video').forEach(wvReleasePreview);grid.replaceChildren();let row,used=0;
           function fill(){if(!row||used===4)return;const note=document.createElement('div');note.className='wv-format-note';note.style.gridColumn='span '+(4-used);note.style.setProperty('--mobile-span',Math.min(2,4-used));note.setAttribute('aria-hidden','true');row.append(note);used=4;}
-          formatEntries.forEach((p,i)=>{const ratio=/^\d+:\d+$/.test(p.ratio)?p.ratio:'16:9';const span=p.span|| (ratio==='9:16'?1:ratio==='4:5'||ratio==='1:1'?2:3);if(!row||used+span>4||used===4){fill();row=document.createElement('div');row.className='wv-format-row';grid.append(row);used=0;}const card=document.createElement('button');card.className='wv-format-card';card.style.gridColumn='span '+span;card.style.setProperty('--mobile-span',Math.min(2,span));card.style.setProperty('--ratio',ratio.replace(':','/'));const media=document.createElement('div');media.className='wv-work-media';const showMissingPreview=()=>{media.replaceChildren();const note=document.createElement('span');note.className='wv-media-pending';note.textContent=wvT('Vista previa no disponible');media.append(note);};if(p.previewSrc||p.posterSrc){try{const url=new URL(p.previewSrc||p.posterSrc,'https://wv-studio.web.app/');const isImage=/\.(?:avif|webp|jpe?g|png|gif|svg)$/i.test(url.pathname);const el=document.createElement(p.tipo==='video'&&!isImage?'video':'img');el.addEventListener('error',()=>{if(p.posterSrc&&el.tagName==='VIDEO'){const img=document.createElement('img');img.alt=projectTitle(p);img.loading='lazy';img.decoding='async';img.addEventListener('error',showMissingPreview,{once:true});media.replaceChildren(img);img.src=p.posterSrc;}else showMissingPreview();},{once:true});if(el.tagName==='VIDEO'){el.muted=true;el.loop=true;el.playsInline=true;el.preload='metadata';if(p.posterSrc)el.dataset.wvPoster=p.posterSrc;card.onmouseenter=()=>wvPlayPreview(el);card.onmouseleave=()=>el.pause();}else{el.alt=projectTitle(p);el.loading='lazy';el.decoding='async';}media.append(el);if(el.tagName==='VIDEO'){el.dataset.wvSrc=url.href;wvPreviewObserver.observe(el);}else el.src=url.href;}catch{showMissingPreview();}}else{showMissingPreview();}const copy=document.createElement('div');copy.className='wv-work-copy';for(const [tag,txt] of [['span',projectTag(p)+' / '+ratio],['h3',projectTitle(p)],['span','Ver proyecto ↗']]){const el=document.createElement(tag);el.textContent=txt;copy.append(el)}card.append(media,copy);card.onclick=()=>openProject(formatEntries,i);row.append(card);used+=span;});fill();if(!formatEntries.length){const msg=document.createElement('div');msg.className='v2-cell';msg.textContent=cmsProjectStatus==='loading'?'Cargando proyectos del CMS…':cmsProjectStatus==='error'?'No se pudo conectar al CMS. Podés reintentar.':'No hay proyectos publicados en esta sección.';grid.append(msg);if(cmsProjectStatus==='error'){const retry=document.createElement('button');retry.textContent='REINTENTAR ↗';retry.onclick=()=>{cmsProjectStatus='loading';renderizarPortfolio();cargarContenidosDesdeBackend()};msg.append(retry);}};
+          formatEntries.forEach((p,i)=>{const ratio=/^\d+:\d+$/.test(p.ratio)?p.ratio:'16:9';const span=p.span|| (ratio==='9:16'?1:ratio==='4:5'||ratio==='1:1'?2:3);if(!row||used+span>4||used===4){fill();row=document.createElement('div');row.className='wv-format-row';grid.append(row);used=0;}const card=document.createElement('button');card.className='wv-format-card';card.style.gridColumn='span '+span;card.style.setProperty('--mobile-span',Math.min(2,span));card.style.setProperty('--ratio',ratio.replace(':','/'));const media=document.createElement('div');media.className='wv-work-media';const showMissingPreview=()=>{media.replaceChildren();const note=document.createElement('span');note.className='wv-media-pending';note.textContent=wvT('Vista previa no disponible');media.append(note);};if(p.previewSrc||p.posterSrc){try{const url=new URL(p.previewSrc||p.posterSrc,'https://wv-studio.web.app/');const isImage=/\.(?:avif|webp|jpe?g|png|gif|svg)$/i.test(url.pathname);const el=document.createElement(p.tipo==='video'&&!isImage?'video':'img');el.addEventListener('error',()=>{if(p.posterSrc&&el.tagName==='VIDEO'){const img=document.createElement('img');img.alt=projectTitle(p);img.loading='lazy';img.decoding='async';img.addEventListener('error',showMissingPreview,{once:true});media.replaceChildren(img);img.src=p.posterSrc;}else showMissingPreview();},{once:true});if(el.tagName==='VIDEO'){el.muted=true;el.loop=true;el.playsInline=true;el.preload='metadata';if(p.posterSrc)el.poster=p.posterSrc;el.preload=p.posterSrc?'none':'metadata';el.defaultMuted=true;el.setAttribute('muted','');card.onmouseenter=()=>wvPlayPreview(el);card.onmouseleave=()=>wvStopPreview(el);}else{el.alt=projectTitle(p);el.loading='lazy';el.decoding='async';}media.append(el);if(el.tagName==='VIDEO'){el.dataset.wvSrc=url.href;wvPreviewObserver.observe(el);}else el.src=url.href;}catch{showMissingPreview();}}else{showMissingPreview();}const copy=document.createElement('div');copy.className='wv-work-copy';for(const [tag,txt] of [['span',projectTag(p)+' / '+ratio],['h3',projectTitle(p)],['span','Ver proyecto ↗']]){const el=document.createElement(tag);el.textContent=txt;copy.append(el)}card.append(media,copy);card.onclick=()=>openProject(formatEntries,i);row.append(card);used+=span;});fill();if(!formatEntries.length){const msg=document.createElement('div');msg.className='v2-cell';msg.textContent=cmsProjectStatus==='loading'?'Cargando proyectos del CMS…':cmsProjectStatus==='error'?'No se pudo conectar al CMS. Podés reintentar.':'No hay proyectos publicados en esta sección.';grid.append(msg);if(cmsProjectStatus==='error'){const retry=document.createElement('button');retry.textContent='REINTENTAR ↗';retry.onclick=()=>{cmsProjectStatus='loading';renderizarPortfolio();cargarContenidosDesdeBackend()};msg.append(retry);}};
         }
 
         // ROTADOR LOGOS
