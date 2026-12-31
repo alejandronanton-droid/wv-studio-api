@@ -27,7 +27,9 @@ if(!firestoreEnabled||!projectId||projectId==='wv-studio'||!process.env.WV_CMS_S
 const store=createStore({projectId,collection:'wv_cms_production',credentials:()=>process.env.WV_CMS_SERVICE_ACCOUNT_JSON});
 const keyByPath=new Map([[pathInfo,'info'],[pathProyectos,'proyectos'],[pathColores,'colores'],[pathRedes,'redes']]);
 async function readContent(file,fallback){return firestoreEnabled?store.get(keyByPath.get(file)):{value:readJson(file,fallback),version:null};}
-async function saveContent(file,value,version){return firestoreEnabled?store.put(keyByPath.get(file),value,version):saveJson(file,value);}
+const publicContentCache=require('./read-cache').createReadCache();
+const readPublicContent=(file,fallback)=>publicContentCache.get(file,()=>readContent(file,fallback));
+async function saveContent(file,value,version){const result=await (firestoreEnabled?store.put(keyByPath.get(file),value,version):saveJson(file,value));publicContentCache.invalidate(file);return result;}
  // ? Archivo para guardar mensajes
 
 // Production security boundary; preview remains non-indexable.
@@ -159,7 +161,7 @@ const defaultInfo = {
 };
 
 // Rutas de API
-app.get('/api/info',async(req,res)=>{try{const {value:info}=await readContent(pathInfo,{});if(!isRecord(info))throw Error('Invalid stored info');const {webMarketing,...publicInfo}=info;res.json({...defaultInfo,...publicInfo});}catch(err){writeFailure(res,err);}});
+app.get('/api/info',async(req,res)=>{try{const {value:info}=await readPublicContent(pathInfo,{});if(!isRecord(info))throw Error('Invalid stored info');const {webMarketing,...publicInfo}=info;res.json({...defaultInfo,...publicInfo});}catch(err){writeFailure(res,err);}});
 
 // Development CMS: atomic writes and truthful error responses.
 function readJson(file, fallback) {
@@ -205,12 +207,12 @@ app.post('/api/info',async(req,res)=> {
     try { const {value:old,version}=await readContent(pathInfo,{});if(!isRecord(old))throw Error('Invalid stored info');const next={...defaultInfo,...old,...body};if('webCopy' in body)next.webCopy={...(isRecord(old.webCopy)?old.webCopy:{}),...body.webCopy};if('webTranslations' in body){const prior=isRecord(old.webTranslations)?old.webTranslations:{};next.webTranslations={...prior};for(const [lang,fields] of Object.entries(body.webTranslations))next.webTranslations[lang]={...(isRecord(prior[lang])?prior[lang]:{}),...fields};}await saveContent(pathInfo,next,version);res.json({success:true}); } catch(err){writeFailure(res,err);}
 });
 
-app.get('/api/redes',async(req,res)=>{try{res.json((await readContent(pathRedes,{instagram:'',behance:'',linkedin:'',twitter:''})).value);}catch(err){writeFailure(res,err);}});
+app.get('/api/redes',async(req,res)=>{try{res.json((await readPublicContent(pathRedes,{instagram:'',behance:'',linkedin:'',twitter:''})).value);}catch(err){writeFailure(res,err);}});
 app.post('/api/redes',async(req,res)=>{if(!isRecord(req.body)||Object.values(req.body).some(v=>typeof v!=='string'))return res.status(400).json({error:'Invalid URLs'});try{const {version}=await readContent(pathRedes,{});await saveContent(pathRedes,req.body,version);res.json({success:true});}catch(err){writeFailure(res,err);}});
-app.get('/api/colores',async(req,res)=>{try{res.json((await readContent(pathColores,[{claro:'#FAF9F6',oscuro:'#1A1A1A'}])).value);}catch(err){writeFailure(res,err);}});
+app.get('/api/colores',async(req,res)=>{try{res.json((await readPublicContent(pathColores,[{claro:'#FAF9F6',oscuro:'#1A1A1A'}])).value);}catch(err){writeFailure(res,err);}});
 app.post('/api/colores',async(req,res)=>{if(!Array.isArray(req.body)||req.body.some(p=>!isRecord(p)||!/^#[0-9a-f]{6}$/i.test(p.claro)||!/^#[0-9a-f]{6}$/i.test(p.oscuro)))return res.status(400).json({error:'Invalid colors'});try{const {version}=await readContent(pathColores,[]);await saveContent(pathColores,req.body,version);res.json({success:true});}catch(err){writeFailure(res,err);}});
 
-app.get('/api/proyectos',async(req,res)=>{try{const {value:rows,version}=await readContent(pathProyectos,[]);if(!Array.isArray(rows))throw Error('Invalid stored projects');res.set('ETag',revision(rows));res.set('Cache-Control','no-store');res.json(rows);}catch(err){writeFailure(res,err);}});
+app.get('/api/proyectos',async(req,res)=>{try{const {value:rows,version}=await readPublicContent(pathProyectos,[]);if(!Array.isArray(rows))throw Error('Invalid stored projects');res.set('ETag',revision(rows));res.set('Cache-Control','no-store');res.json(rows);}catch(err){writeFailure(res,err);}});
 app.post('/api/proyectos',async(req,res)=>{if(!validProject(req.body))return res.status(400).json({error:'Invalid project'});try{const {value:rows,version}=await readContent(pathProyectos,[]);if(!Array.isArray(rows))throw Error('Invalid stored projects');rows.push(req.body);await saveContent(pathProyectos,rows,version);res.json({success:true});}catch(err){writeFailure(res,err);}});
 app.put('/api/proyectos',async(req,res)=>{if(!Array.isArray(req.body)||req.body.some(p=>!validProject(p)))return res.status(400).json({error:'Invalid projects'});try{const {value:rows,version}=await readContent(pathProyectos,[]);if(!Array.isArray(rows))throw Error('Invalid stored projects');const match=req.get('If-Match');if(match&&match!==revision(rows))return res.status(409).json({error:'Inventory changed. Reload before saving.'});await saveContent(pathProyectos,req.body,version);res.json({success:true});}catch(err){writeFailure(res,err);}});
 app.delete('/api/proyectos/:index',async(req,res)=>{try{const {value:rows,version}=await readContent(pathProyectos,[]);const index=Number(req.params.index);if(!Array.isArray(rows)||!Number.isInteger(index)||index<0||index>=rows.length)return res.status(400).json({error:'Invalid index'});rows.splice(index,1);await saveContent(pathProyectos,rows,version);res.json({success:true});}catch(err){writeFailure(res,err);}});
@@ -246,7 +248,7 @@ function validateBackup(s){
 app.post('/api/admin/restore',async(req,res)=>{
     const s=req.body;
     if(!validateBackup(s))return res.status(400).json({error:'Invalid production backup'});
-    if(firestoreEnabled){try{await store.restore(s);return res.json({success:true,projects:s.proyectos.length,storage:'firestore'});}catch(err){return writeFailure(res,err);}}
+    if(firestoreEnabled){try{await store.restore(s);publicContentCache.clear();return res.json({success:true,projects:s.proyectos.length,storage:'firestore'});}catch(err){return writeFailure(res,err);}}
     const pairs=[[pathProyectos,s.proyectos],[pathInfo,s.info],[pathColores,s.colores],[pathRedes,s.redes]];
     const staged=[],changed=[];
     try{
@@ -257,6 +259,7 @@ app.post('/api/admin/restore',async(req,res)=>{
             fs.writeFileSync(temp,JSON.stringify(value,null,2),{flag:'wx'});
         }
         for(const item of staged){fs.renameSync(item.temp,item.file);changed.push(item);}
+        publicContentCache.clear();
         res.json({success:true,projects:s.proyectos.length});
     }catch(err){
         for(const item of changed.reverse())try{if(item.previous===null)fs.unlinkSync(item.file);else{const tmp=item.file+'.rollback-'+crypto.randomUUID()+'.tmp';fs.writeFileSync(tmp,item.previous,{flag:'wx'});fs.renameSync(tmp,item.file);}}catch(rollback){console.error('CMS restore rollback:',rollback.message);}
