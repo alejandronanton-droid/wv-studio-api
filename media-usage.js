@@ -20,7 +20,7 @@ function buildUsage(content,base){
  const fields={previewSrc:'Previsualización',lightboxSrc:'Reproducción',posterSrc:'Miniatura'};
  content.proyectos.forEach((p,i)=>{
   if(!p||typeof p!=='object')throw Error('INVALID_PROJECT_DATA');
-  const meta={section:p.seccion==='destacados'?'Home / Reel':'Portfolio',label:String(p.titulo||'Pieza sin título'),visible:p.visible!==false,index:i};
+  const meta={section:p.seccion==='ambos'?'Home + Portfolio':p.seccion==='destacados'?'Home / Destacados':'Portfolio',label:String(p.titulo||'Pieza sin título'),visible:p.visible!==false,index:i};
   for(const [k,v] of Object.entries(p))walk(v,meta,fields[k]||k);
  });
  const info=content.info;
